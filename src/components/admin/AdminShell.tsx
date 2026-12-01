@@ -126,6 +126,10 @@ export function AdminShell({ children, initialNavOrder }: { children: React.Reac
         return
       }
       setNavStatus('导航顺序已保存。')
+    }).catch(() => {
+      // 网络异常不会走 then 的 error 分支；兜底成可重试状态，避免未处理的 Promise rejection。
+      if (requestId !== saveRequestRef.current) return
+      setSaveError('导航顺序保存失败，请检查网络后重试。')
     })
   }
 
@@ -174,7 +178,12 @@ export function AdminShell({ children, initialNavOrder }: { children: React.Reac
           mobile={mobile}
           dragging={draggedHref === item.href}
           dragOver={dragOverHref === item.href && draggedHref !== item.href}
-          onDragStart={() => setDraggedHref(item.href)}
+          onDragStart={(event) => {
+            // Firefox 只有写入 dataTransfer 才会真正开始拖拽；这里顺带声明为移动操作。
+            event.dataTransfer.effectAllowed = 'move'
+            event.dataTransfer.setData('text/plain', item.href)
+            setDraggedHref(item.href)
+          }}
           onDragEnd={() => { setDraggedHref(null); setDragOverHref(null) }}
           onDragEnter={() => setDragOverHref(item.href)}
           onMoveByKeyboard={(direction) => moveNavItem(item.href, direction)}

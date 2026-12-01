@@ -8,6 +8,14 @@ export interface ResourcesPageData {
   error: Error | null
 }
 
+/** 仪表盘只需要数量，避免为了一个数字拉取整张 resources 表。 */
+export async function fetchResourceCount(): Promise<{ count: number | null; error: Error | null }> {
+  const supabase = await createClient()
+  const { count, error } = await supabase.from('resources').select('id', { count: 'exact', head: true })
+  if (error) return { count: null, error: new Error(error.message) }
+  return { count: count ?? 0, error: null }
+}
+
 export async function fetchResourcesPageData(): Promise<ResourcesPageData> {
   const supabase = await createClient()
   const { data, error } = await supabase.from('resources').select('*')

@@ -1,110 +1,44 @@
 'use client'
 
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  Button,
-} from '@oxygen-design/ui'
-import { Command, Eye, PanelRight, Pencil, Play } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { Button } from '@oxygen-design/ui'
 import { addNode, duplicateWorkflow, removeEdge, removeNodes, updateEdgeLabel, updateNode } from '@/lib/workflows/graph'
 import { createEmptyWorkflow } from '@/lib/workflows/normalize'
-import { availableWorkflowNodes } from '@/lib/workflows/catalog'
-import { createTemplateWorkflow, WORKFLOW_TEMPLATES } from '@/lib/workflows/library'
-import { MAX_WORKFLOW_IMPORT_BYTES, parseWorkflowImport, serializeWorkflow, serializeWorkflowCollection } from '@/lib/workflows/transfer'
-import { createWorkflowSaveCoordinator, type WorkflowSaveState } from '@/lib/workflows/persistence'
-import { createWorkflowRunSaveCoordinator, type WorkflowRunSaveState } from '@/lib/workflows/runPersistence'
+import { createTemplateWorkflow } from '@/lib/workflows/library'
 import { removeWorkflowRun, saveWorkflowRuns } from '@/lib/workflows/runs'
-import { saveWorkflowCanvas, saveWorkflowRuns as persistWorkflowRuns } from '@/lib/workflows/stateStore'
 import { executeWorkflowNode } from '@/lib/workflows/client/execution'
-import { advanceWorkflowAsync, cancelWorkflow, followWorkflowError, resolveWaiting, retryWorkflowNode, startWorkflow, type WorkflowAsyncStatus } from '@/lib/workflows/runtime'
+import { advanceWorkflowAsync, cancelWorkflow, failWorkflowRun, followWorkflowError, resolveWaiting, retryWorkflowNode, startWorkflow, type WorkflowAsyncStatus } from '@/lib/workflows/runtime'
 import type { WorkflowCanvasMetadata, WorkflowDocument, WorkflowNode, WorkflowNodeKind, WorkflowRun, WorkflowRunMetadata, WorkflowValue, WorkflowValueMap } from '@/lib/workflows/types'
 import { validateWorkflow, type WorkflowIssue } from '@/lib/workflows/validation'
 import { WorkflowCommandPalette, type WorkflowCommand } from './WorkflowCommandPalette'
+import { WorkflowDeleteDialog } from './WorkflowDeleteDialog'
 import { WorkflowGenerateDialog } from './WorkflowGenerateDialog'
 import { WorkflowInspector, type WorkflowMetaPatch } from './WorkflowInspector'
 import { WorkflowCanvas } from './WorkflowCanvas'
+import { WorkflowMobileTabs } from './WorkflowMobileTabs'
 import { WorkflowPlayer } from './WorkflowPlayer'
 import { WorkflowSidebar, type WorkflowRailTab } from './WorkflowSidebar'
+import { WorkflowTopbar } from './WorkflowTopbar'
+import { useWorkflowHistory } from './useWorkflowHistory'
+import { useWorkflowPersistence } from './useWorkflowPersistence'
+import { useWorkflowShortcuts, type WorkbenchMode } from './useWorkflowShortcuts'
+import { useWorkflowTransfer } from './useWorkflowTransfer'
+import { buildWorkflowCommands } from './workflowCommands'
 
-type WorkbenchMode = 'edit' | 'preview' | 'run'
 type WorkbenchAction =
   | { type: 'set-active'; workflowId: string }
   | { type: 'replace'; metadata: WorkflowCanvasMetadata }
-  | { type: 'upsert'; workflow: WorkflowDocument }
   | { type: 'add'; workflow: WorkflowDocument }
   | { type: 'remove'; workflowId: string }
 
 function reducer(state: WorkflowCanvasMetadata, action: WorkbenchAction): WorkflowCanvasMetadata {
   if (action.type === 'set-active') return { ...state, activeWorkflowId: action.workflowId }
   if (action.type === 'replace') return action.metadata
-  if (action.type === 'upsert') return { ...state, workflows: state.workflows.map((workflow) => workflow.id === action.workflow.id ? action.workflow : workflow) }
   if (action.type === 'add') return { ...state, activeWorkflowId: action.workflow.id, workflows: [...state.workflows, action.workflow] }
   const workflows = state.workflows.filter((workflow) => workflow.id !== action.workflowId)
   const nextWorkflows = workflows.length > 0 ? workflows : [createEmptyWorkflow()]
   const activeWorkflowId = state.activeWorkflowId === action.workflowId ? nextWorkflows[0].id : state.activeWorkflowId
   return { ...state, activeWorkflowId, workflows: nextWorkflows }
-}
-
-type WorkflowShortcutState = {
-  paletteOpen: boolean
-  mode: WorkbenchMode
-  selectedNodeIds: string[]
-  selectedEdgeId: string | null
-  onTogglePalette: () => void
-  onUndo: () => void
-  onRedo: () => void
-  onDeleteNodes: (nodeIds: string[]) => void
-  onDeleteEdge: (edgeId: string) => void
-  onClearSelection: () => void
-}
-
-/** 全局快捷键：⌘K 命令面板、⌘Z 撤销、Delete 删除、Esc 取消选中。 */
-function useWorkflowShortcuts(state: WorkflowShortcutState) {
-  const stateRef = useRef(state)
-  useEffect(() => { stateRef.current = state })
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const current = stateRef.current
-      const target = event.target
-      const typing = target instanceof HTMLElement && Boolean(target.closest('input, textarea, select, [contenteditable="true"]'))
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault()
-        current.onTogglePalette()
-        return
-      }
-      if (current.paletteOpen) return
-      if (typing) return
-      if (current.mode === 'edit' && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
-        event.preventDefault()
-        if (event.shiftKey) current.onRedo()
-        else current.onUndo()
-        return
-      }
-      if (current.mode === 'edit' && (event.key === 'Delete' || event.key === 'Backspace')) {
-        if (current.selectedEdgeId) {
-          event.preventDefault()
-          current.onDeleteEdge(current.selectedEdgeId)
-          return
-        }
-        if (current.selectedNodeIds.length > 0) {
-          event.preventDefault()
-          current.onDeleteNodes(current.selectedNodeIds)
-          return
-        }
-      }
-      if (event.key === 'Escape') current.onClearSelection()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
 }
 
 interface WorkflowWorkbenchProps {
@@ -116,9 +50,6 @@ interface WorkflowWorkbenchProps {
 export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: WorkflowWorkbenchProps) {
   const [metadata, dispatch] = useReducer(reducer, initialMetadata)
   const metadataRef = useRef(initialMetadata)
-  const [historyInfo, setHistoryInfo] = useState({ canUndo: false, canRedo: false })
-  const historyRef = useRef<{ past: WorkflowCanvasMetadata[]; future: WorkflowCanvasMetadata[] }>({ past: [], future: [] })
-  const lastHistoryAtRef = useRef(0)
   const [runMetadata, setRunMetadata] = useState(initialRuns)
   const runMetadataRef = useRef(initialRuns)
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null)
@@ -132,8 +63,6 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [pendingDeleteWorkflow, setPendingDeleteWorkflow] = useState<WorkflowDocument | null>(null)
-  const [saveState, setSaveState] = useState<WorkflowSaveState>({ pending: false, error: null })
-  const [runSaveState, setRunSaveState] = useState<WorkflowRunSaveState>({ pending: false, error: null })
   const [executionStatus, setExecutionStatus] = useState<WorkflowAsyncStatus | null>(null)
 
   // 通知是瞬时的，保存态是持续的；两者分开，避免“已保存”被导入提示长期覆盖。
@@ -144,26 +73,23 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
   }, [notice])
   const executionControllerRef = useRef<AbortController | null>(null)
   const executionKeyRef = useRef<string | null>(null)
-  const saveCoordinator = useMemo(() => createWorkflowSaveCoordinator(async (nextMetadata) => {
-    const { error } = await saveWorkflowCanvas(createClient(), userId, nextMetadata)
-    return { error: error ? new Error(error) : null }
-  }, 450, setSaveState), [userId])
-  const runSaveCoordinator = useMemo(() => createWorkflowRunSaveCoordinator(async (nextRuns) => {
-    const { error } = await persistWorkflowRuns(createClient(), userId, nextRuns)
-    return { error: error ? new Error(error) : null }
-  }, 450, setRunSaveState), [userId])
+  /** 当前执行中的流程 ID；删除流程时据此判断是否需要中止请求。 */
+  const executionWorkflowIdRef = useRef<string | null>(null)
+  const { saveState, runSaveState, saveCoordinator, runSaveCoordinator } = useWorkflowPersistence(userId)
   useEffect(() => () => {
-    saveCoordinator.dispose()
-    runSaveCoordinator.dispose()
     executionControllerRef.current?.abort()
     executionKeyRef.current = null
-  }, [runSaveCoordinator, saveCoordinator])
+    executionWorkflowIdRef.current = null
+  }, [])
   const activeWorkflow = useMemo(() => metadata.workflows.find((workflow) => workflow.id === metadata.activeWorkflowId) ?? metadata.workflows[0], [metadata])
   // 选区只维护一个数组，Inspector 的主节点从数组末尾派生，避免两份选中态不同步。
   const selectedNodeId = selectedNodeIds[selectedNodeIds.length - 1] ?? null
   const selectedNode = activeWorkflow?.nodes.find((node) => node.id === selectedNodeId) ?? null
   const selectedEdge = activeWorkflow?.edges.find((edge) => edge.id === selectedEdgeId) ?? null
-  const issues = useMemo(() => activeWorkflow ? validateWorkflow(activeWorkflow) : [], [activeWorkflow])
+  // 平移/缩放只会换 workflow 对象，nodes/edges/inputs/variables/settings 引用不变；
+  // 用这些字段当依赖，避免每次 pointermove 都跑一遍全图校验。
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- validateWorkflow 不读 name/description/viewport
+  const issues = useMemo(() => activeWorkflow ? validateWorkflow(activeWorkflow) : [], [activeWorkflow?.nodes, activeWorkflow?.edges, activeWorkflow?.inputs, activeWorkflow?.variables, activeWorkflow?.settings])
   const errorIssues = useMemo(() => issues.filter((issue) => issue.severity === 'error'), [issues])
   const activeRun = runMetadata.runs.find((run) => run.id === selectedRunId) ?? null
   const recoverableRuns = activeWorkflow ? runMetadata.runs.filter((run) => run.workflowId === activeWorkflow.id && (run.status === 'running' || run.status === 'waiting')) : []
@@ -175,29 +101,24 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
       executionControllerRef.current?.abort()
       executionControllerRef.current = null
       executionKeyRef.current = null
+      executionWorkflowIdRef.current = null
       setExecutionStatus(null)
     }
     setMode(nextMode)
   }
 
-  /** 只在可用状态变化时更新按钮状态，避免拖动时产生多余渲染。 */
-  const syncHistoryInfo = (history: { past: WorkflowCanvasMetadata[]; future: WorkflowCanvasMetadata[] }) => {
-    const next = { canUndo: history.past.length > 0, canRedo: history.future.length > 0 }
-    setHistoryInfo((current) => current.canUndo === next.canUndo && current.canRedo === next.canRedo ? current : next)
+  /** 撤销/重做恢复快照时统一走这里：状态、ref、保存、选中态只在一处更新。 */
+  const restoreHistoryMetadata = (nextMetadata: WorkflowCanvasMetadata, message: string) => {
+    metadataRef.current = nextMetadata
+    dispatch({ type: 'replace', metadata: nextMetadata })
+    saveCoordinator.schedule(nextMetadata)
+    setSelectedEdgeId(null)
+    setNotice(message)
   }
-
-  /** 记录撤销快照；600ms 内的连续变更（拖动、连续输入）合并为一步。 */
-  const recordHistory = (snapshot: WorkflowCanvasMetadata) => {
-    const now = Date.now()
-    const history = historyRef.current
-    history.future = []
-    if (now - lastHistoryAtRef.current > 600 || history.past.length === 0) {
-      history.past.push(snapshot)
-      if (history.past.length > 50) history.past.shift()
-    }
-    lastHistoryAtRef.current = now
-    syncHistoryInfo(history)
-  }
+  const { canUndo, canRedo, record: recordHistory, undo, redo } = useWorkflowHistory({
+    getCurrent: () => metadataRef.current,
+    onRestore: restoreHistoryMetadata,
+  })
 
   const applyMetadata = (nextMetadata: WorkflowCanvasMetadata, options: { record?: boolean } = {}) => {
     if (options.record !== false) recordHistory(metadataRef.current)
@@ -211,36 +132,6 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     applyMetadata(reducer(metadataRef.current, action), { record: action.type !== 'set-active' })
     setNotice(nextNotice)
   }
-
-  const undo = () => {
-    const history = historyRef.current
-    const previous = history.past.pop()
-    if (!previous) return
-    history.future.push(metadataRef.current)
-    lastHistoryAtRef.current = 0
-    metadataRef.current = previous
-    dispatch({ type: 'replace', metadata: previous })
-    saveCoordinator.schedule(previous)
-    setSelectedEdgeId(null)
-    syncHistoryInfo(history)
-    setNotice('已撤销上一步。')
-  }
-
-  const redo = () => {
-    const history = historyRef.current
-    const next = history.future.pop()
-    if (!next) return
-    history.past.push(metadataRef.current)
-    lastHistoryAtRef.current = 0
-    metadataRef.current = next
-    dispatch({ type: 'replace', metadata: next })
-    saveCoordinator.schedule(next)
-    setSelectedEdgeId(null)
-    syncHistoryInfo(history)
-    setNotice('已重做。')
-  }
-
-  const { canUndo, canRedo } = historyInfo
 
   const updateActiveWorkflow = (workflow: WorkflowDocument) => applyMetadata({ ...metadataRef.current, workflows: metadataRef.current.workflows.map((item) => item.id === workflow.id ? workflow : item) })
   const createWorkflow = () => {
@@ -261,60 +152,19 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     setMobileView('canvas')
   }
 
-  const downloadJson = (text: string, filename: string) => {
-    const blob = new Blob([text], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = filename
-    anchor.click()
-    URL.revokeObjectURL(url)
-  }
+  const { handleExportWorkflow, handleExportAllWorkflows, handleImportWorkflow } = useWorkflowTransfer({
+    readOnly,
+    getMetadata: () => metadataRef.current,
+    getActiveWorkflow: () => activeWorkflow ?? null,
+    applyMetadata,
+    onImported: () => {
+      setSelectedNodeIds([])
+      setSelectedEdgeId(null)
+      setSelectedRunId(null)
+    },
+    setNotice,
+  })
 
-  const handleExportWorkflow = () => {
-    if (!activeWorkflow) return
-    const safeName = activeWorkflow.name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'workflow'
-    downloadJson(serializeWorkflow(activeWorkflow), `${safeName}.json`)
-    setNotice(`已导出「${activeWorkflow.name}」，可再次导入。`)
-  }
-
-  const handleExportAllWorkflows = () => {
-    const workflows = metadataRef.current.workflows
-    if (workflows.length === 0) return
-    downloadJson(serializeWorkflowCollection(workflows, activeWorkflow?.id ?? null), `workflows-${new Date().toISOString().slice(0, 10)}.json`)
-    setNotice(`已导出全部 ${workflows.length} 条流程。`)
-  }
-
-  const handleImportWorkflow = async (file: File) => {
-    if (readOnly) return
-    if (file.size > MAX_WORKFLOW_IMPORT_BYTES) {
-      setNotice('文件超过 512KB，无法导入。')
-      return
-    }
-    let text: string
-    try {
-      text = await file.text()
-    } catch {
-      setNotice('读取文件失败，请重试。')
-      return
-    }
-    const result = parseWorkflowImport(text)
-    if (!result.ok) {
-      setNotice(result.error)
-      return
-    }
-    const imported = result.workflows
-    const nextMetadata: WorkflowCanvasMetadata = {
-      version: 1,
-      activeWorkflowId: imported[imported.length - 1].id,
-      workflows: [...metadataRef.current.workflows, ...imported],
-    }
-    applyMetadata(nextMetadata)
-    setSelectedNodeIds([])
-    setSelectedEdgeId(null)
-    setSelectedRunId(null)
-    setNotice(`已导入 ${imported.length} 条流程，原流程保留。`)
-  }
   const updateWithNotice = (action: WorkbenchAction, nextNotice: string | null) => {
     applyAction(action, nextNotice)
   }
@@ -334,6 +184,7 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     executionControllerRef.current = controller
     const executionKey = `${run.id}:${run.currentNodeId ?? 'none'}:${Date.now()}`
     executionKeyRef.current = executionKey
+    executionWorkflowIdRef.current = workflow.id
     setExecutionStatus('executing')
     void advanceWorkflowAsync(run, workflow, async (input) => {
       const result = await executeWorkflowNode(input, controller.signal)
@@ -344,11 +195,15 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
       if (executionKeyRef.current !== executionKey) return
       setExecutionStatus(null)
       executionControllerRef.current = null
+      executionWorkflowIdRef.current = null
       persistRun(nextRun)
     }).catch(() => {
       if (executionKeyRef.current !== executionKey) return
       setExecutionStatus(null)
       executionControllerRef.current = null
+      executionWorkflowIdRef.current = null
+      // 执行器抛错时同步落库 failed，避免刷新后留下“运行中”的僵尸记录。
+      persistRun(failWorkflowRun(run, 'AI 执行失败，请稍后重试。'))
       setNotice('AI 执行失败，请稍后重试。')
     })
   }
@@ -375,18 +230,16 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     if (!activeWorkflow) return
     const run = runMetadataRef.current.runs.find((item) => item.id === runId)
     if (!run || run.workflowId !== activeWorkflow.id) return
-    if (run.status !== 'running') {
-      persistRun(run)
-      return
-    }
     persistRun(run)
-    executeRun(run, activeWorkflow)
+    // 只有 running 能继续推进；waiting 需要用户先 resolve，持久化后交由播放器展示。
+    if (run.status === 'running') executeRun(run, activeWorkflow)
   }
 
   const handleCancelRun = () => {
     executionControllerRef.current?.abort()
     executionControllerRef.current = null
     executionKeyRef.current = null
+    executionWorkflowIdRef.current = null
     setExecutionStatus(null)
     if (activeRun) persistRun(cancelWorkflow(activeRun))
   }
@@ -436,6 +289,21 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
 
   const handleDelete = (workflowId: string) => {
     if (readOnly) return
+    // 删除正在执行的流程前先中止请求，并把它名下的 running/waiting 运行记录落成已取消，
+    // 避免删除后继续消耗 AI 额度或留下孤立运行。
+    if (executionWorkflowIdRef.current === workflowId) {
+      executionControllerRef.current?.abort()
+      executionControllerRef.current = null
+      executionKeyRef.current = null
+      executionWorkflowIdRef.current = null
+      setExecutionStatus(null)
+    }
+    const runsToCancel = runMetadataRef.current.runs.filter((run) => run.workflowId === workflowId && (run.status === 'running' || run.status === 'waiting'))
+    if (runsToCancel.length > 0) {
+      let nextRuns = runMetadataRef.current
+      for (const run of runsToCancel) nextRuns = saveWorkflowRuns(nextRuns, cancelWorkflow(run))
+      applyRunMetadata(nextRuns)
+    }
     const isLast = metadataRef.current.workflows.length <= 1
     updateWithNotice({ type: 'remove', workflowId }, isLast ? '已删除最后一个流程，已新建空白流程。' : '已删除流程，可用「撤销」恢复。')
     setSelectedNodeIds([])
@@ -529,52 +397,41 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     }
   }
 
-  /* eslint-disable react-hooks/refs -- 这些回调只在用户执行命令时触发，不会在渲染期读取 ref */
-  const paletteCommands: WorkflowCommand[] = []
-  if (!readOnly) {
-    for (const item of availableWorkflowNodes()) {
-      paletteCommands.push({
-        id: `node:${item.kind}:${item.subtype}`,
-        label: `添加「${item.label}」`,
-        group: '添加节点',
-        keywords: `${item.kind} ${item.subtype} ${item.keywords ?? ''}`,
-        run: () => handleAddNode(item.kind, item.subtype, item.label),
-      })
-    }
-    for (const template of WORKFLOW_TEMPLATES) {
-      paletteCommands.push({
-        id: `template:${template.id}`,
-        label: `载入模板「${template.name}」`,
-        group: '模板',
-        hint: template.category,
-        keywords: template.description,
-        run: () => createFromTemplate(template.id),
-      })
-    }
-    paletteCommands.push(
-      { id: 'flow:new', label: '新建空白流程', group: '流程', hint: '空白', run: createWorkflow },
-      { id: 'ai:generate', label: '用 AI 生成流程', group: 'AI', hint: '一句话', keywords: '生成 智能 自然语言', run: () => setGenerateOpen(true) },
-    )
+  const handleFitView = () => {
+    if (!activeWorkflow) return
+    updateActiveWorkflow({ ...activeWorkflow, viewport: { x: 20, y: 20, zoom: 0.75 } })
   }
-  paletteCommands.push(
-    { id: 'mode:edit', label: '切换到编辑模式', group: '视图', run: () => changeMode('edit') },
-    { id: 'mode:preview', label: '切换到预览模式', group: '视图', run: () => changeMode('preview') },
-    { id: 'mode:run', label: '切换到运行模式', group: '视图', run: () => changeMode('run') },
-    { id: 'view:fit', label: '适配画布', group: '视图', hint: '居中', run: () => { if (activeWorkflow) updateActiveWorkflow({ ...activeWorkflow, viewport: { x: 20, y: 20, zoom: 0.75 } }) } },
-    { id: 'view:inspector', label: inspectorOpen ? '收起属性面板' : '展开属性面板', group: '视图', run: toggleInspector },
-    { id: 'export:current', label: '导出当前流程', group: '数据', hint: 'JSON', run: handleExportWorkflow },
-    { id: 'export:all', label: '导出全部流程', group: '数据', hint: '备份', run: handleExportAllWorkflows },
-  )
-  if (!readOnly) {
-    paletteCommands.push(
-      { id: 'edit:undo', label: '撤销', group: '编辑', hint: '⌘Z', run: undo },
-      { id: 'edit:redo', label: '重做', group: '编辑', hint: '⇧⌘Z', run: redo },
-    )
+
+  const paletteCommands = useMemo(() => buildWorkflowCommands({ readOnly, inspectorOpen }), [inspectorOpen, readOnly])
+
+  const runPaletteCommand = (command: WorkflowCommand) => {
+    const { data } = command
+    if (data.kind === 'node') {
+      handleAddNode(data.nodeKind, data.subtype, data.title)
+      return
+    }
+    if (data.kind === 'template') {
+      createFromTemplate(data.templateId)
+      return
+    }
+    if (data.kind === 'mode') {
+      changeMode(data.mode)
+      return
+    }
+    switch (data.action) {
+      case 'new-flow': createWorkflow(); return
+      case 'generate': setGenerateOpen(true); return
+      case 'fit': handleFitView(); return
+      case 'toggle-inspector': toggleInspector(); return
+      case 'export-current': handleExportWorkflow(); return
+      case 'export-all': handleExportAllWorkflows(); return
+      case 'undo': undo(); return
+      case 'redo': redo(); return
+    }
   }
-  /* eslint-enable react-hooks/refs */
 
   useWorkflowShortcuts({
-    paletteOpen,
+    modalOpen: paletteOpen || generateOpen || pendingDeleteWorkflow !== null,
     mode,
     selectedNodeIds,
     selectedEdgeId,
@@ -609,41 +466,21 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
 
   return (
     <div className="sg-workflow-page" data-workflow-user={userId}>
-      <header className="sg-workflow-topbar">
-        <div className="sg-workflow-topbar__identity">
-          <span className="sg-workflow-eyebrow">流程工作台</span>
-          <div className="sg-workflow-topbar__title-row">
-            <h1>{activeWorkflow?.name ?? '未命名流程'}</h1>
-            <div className="sg-workflow-statusbar">
-              {saveState.error ? (
-                <button type="button" className="sg-workflow-status sg-workflow-status--error" role="status" onClick={() => saveCoordinator.retry()}>{saveLabel}</button>
-              ) : (
-                <span className="sg-workflow-status" role="status" title={saveLabel}>{saveLabel}</span>
-              )}
-              {notice ? <span className="sg-workflow-notice" aria-live="polite" title={notice}>{notice}</span> : null}
-            </div>
-          </div>
-        </div>
-        <div className="sg-workflow-topbar__actions">
-          {issues.length > 0 ? (
-            <button
-              type="button"
-              className={`sg-workflow-health-pill${errorIssues.length > 0 ? ' sg-workflow-health-pill--error' : ''}`}
-              onClick={() => { setInspectorOpen(true); setMobileView('inspector') }}
-              title="查看流程检查"
-            >
-              {errorIssues.length} 错误 · {issues.length - errorIssues.length} 提醒
-            </button>
-          ) : <span className="sg-workflow-health-pill sg-workflow-health-pill--ok">检查通过</span>}
-          <div className="sg-workflow-mode-switch" role="group" aria-label="工作模式">
-            <button type="button" aria-pressed={mode === 'edit'} onClick={() => changeMode('edit')}><Pencil aria-hidden size={14} />编辑</button>
-            <button type="button" aria-pressed={mode === 'preview'} onClick={() => changeMode('preview')}><Eye aria-hidden size={14} />预览</button>
-          </div>
-          <button type="button" className="sg-workflow-run-cta" aria-pressed={mode === 'run'} onClick={() => changeMode('run')}><Play aria-hidden size={14} />运行</button>
-          <button type="button" className="sg-workflow-topbar__icon" aria-label="打开命令面板" title="命令面板（⌘K）" onClick={togglePalette}><Command aria-hidden size={15} /><span>⌘K</span></button>
-          <button type="button" className="sg-workflow-topbar__icon" aria-label={inspectorOpen ? '收起属性面板' : '展开属性面板'} aria-expanded={inspectorOpen} title={inspectorOpen ? '收起属性面板' : '展开属性面板'} onClick={toggleInspector}><PanelRight aria-hidden size={16} /></button>
-        </div>
-      </header>
+      <WorkflowTopbar
+        name={activeWorkflow?.name ?? '未命名流程'}
+        saveLabel={saveLabel}
+        saveError={saveState.error}
+        notice={notice}
+        issueCount={issues.length}
+        errorCount={errorIssues.length}
+        mode={mode}
+        inspectorOpen={inspectorOpen}
+        onRetrySave={() => saveCoordinator.retry()}
+        onChangeMode={changeMode}
+        onOpenHealth={() => { setInspectorOpen(true); setMobileView('inspector') }}
+        onTogglePalette={togglePalette}
+        onToggleInspector={toggleInspector}
+      />
 
       <div className={`sg-workflow-workspace${inspectorOpen ? '' : ' sg-workflow-workspace--inspector-closed'}`} data-mobile-view={mobileView}>
         {mobileView !== 'canvas' ? <button type="button" className="sg-workflow-mobile-scrim" aria-label="关闭面板" onClick={() => setMobileView('canvas')} /> : null}
@@ -753,61 +590,27 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
         </div>
       </div>
 
-      <nav className="sg-workflow-mobile-tabs" aria-label="移动端视图">
-        {([
-          ['canvas', '画布'],
-          ['flows', '流程'],
-          ['nodes', '节点'],
-          ['templates', '模板'],
-          ['inspector', '属性'],
-        ] as const).map(([view, label]) => {
-          const active = view === 'canvas' || view === 'inspector'
-            ? mobileView === view
-            : mobileView === 'rail' && railTab === view
-          return (
-            <button
-              key={view}
-              type="button"
-              aria-pressed={active}
-              className={active ? 'is-active' : undefined}
-              onClick={() => {
-                if (view === 'canvas') setMobileView('canvas')
-                else if (view === 'inspector') { setInspectorOpen(true); setMobileView('inspector') }
-                else { setRailTab(view); setMobileView('rail') }
-              }}
-            >{label}</button>
-          )
-        })}
-      </nav>
+      <WorkflowMobileTabs
+        mobileView={mobileView}
+        railTab={railTab}
+        onSelect={(view) => {
+          if (view === 'canvas') setMobileView('canvas')
+          else if (view === 'inspector') { setInspectorOpen(true); setMobileView('inspector') }
+          else { setRailTab(view); setMobileView('rail') }
+        }}
+      />
 
-      <WorkflowCommandPalette open={paletteOpen} commands={paletteCommands} onClose={() => setPaletteOpen(false)} />
+      <WorkflowCommandPalette open={paletteOpen} commands={paletteCommands} onClose={() => setPaletteOpen(false)} onRun={runPaletteCommand} />
       <WorkflowGenerateDialog open={generateOpen} onClose={() => setGenerateOpen(false)} onGenerated={handleGeneratedWorkflow} />
 
-      <AlertDialog open={pendingDeleteWorkflow !== null} onOpenChange={(open) => { if (!open) setPendingDeleteWorkflow(null) }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>确认删除流程？</AlertDialogTitle>
-            <AlertDialogDescription>
-              {pendingDeleteWorkflow
-                ? `「${pendingDeleteWorkflow.name}」包含 ${pendingDeleteWorkflow.nodes.length} 个节点，删除后可用工具栏「撤销」恢复。`
-                : '删除后可用工具栏「撤销」恢复。'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={(event) => {
-                event.preventDefault()
-                if (pendingDeleteWorkflow) handleDelete(pendingDeleteWorkflow.id)
-                setPendingDeleteWorkflow(null)
-              }}
-            >
-              确认删除
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <WorkflowDeleteDialog
+        workflow={pendingDeleteWorkflow}
+        onCancel={() => setPendingDeleteWorkflow(null)}
+        onConfirm={() => {
+          if (pendingDeleteWorkflow) handleDelete(pendingDeleteWorkflow.id)
+          setPendingDeleteWorkflow(null)
+        }}
+      />
     </div>
   )
 }

@@ -2,11 +2,11 @@ import { EmptyState, PageHeader, StatusMessage } from '@oxygen-design/patterns'
 import { Card, CardContent } from '@oxygen-design/ui'
 import { SkillAdminTable } from '@/components/admin/AdminDataTable'
 import { fetchAiSkillsPageData } from '@/lib/skills/queries'
-import { requireSuperAdmin } from '@/lib/auth/requireUser'
+import { requireSuperAdminPage } from '@/lib/auth/requireUser'
 import { getAdminNavLabel } from '@/lib/admin/navigation'
 
 export default async function AdminSkillsPage() {
-  const { user } = await requireSuperAdmin()
+  const { user } = await requireSuperAdminPage()
   if (!user) return null
   const { skills, error } = await fetchAiSkillsPageData()
 

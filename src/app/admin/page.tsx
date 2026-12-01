@@ -12,21 +12,22 @@ import {
   TypographyText,
 } from '@oxygen-design/ui'
 import { fetchKnowledgePageData, fetchKnowledgeRecordCount } from '@/lib/knowledge/queries'
-import { fetchResourcesPageData } from '@/lib/resources/queries'
-import { fetchAiSkillsPageData } from '@/lib/skills/queries'
-import { requireSuperAdmin } from '@/lib/auth/requireUser'
+import type { KnowledgeSearchParams } from '@/lib/knowledge/types'
+import { fetchResourceCount } from '@/lib/resources/queries'
+import { fetchSkillCount } from '@/lib/skills/queries'
+import { requireSuperAdminPage } from '@/lib/auth/requireUser'
 import { getKbRecordTypeLabel } from '@/lib/knowledge/constants'
 
-const EMPTY_KNOWLEDGE_PARAMS = { tagsFilter: [] as string[] }
+const EMPTY_KNOWLEDGE_PARAMS: KnowledgeSearchParams = { tagsFilter: [] }
 
 export default async function AdminDashboardPage() {
-  const { user } = await requireSuperAdmin()
+  const { user } = await requireSuperAdminPage()
   if (!user) return null
 
-  const [{ records, recordsError }, resources, skills, knowledgeCount] = await Promise.all([
+  const [{ records, recordsError }, resourceCount, skillCount, knowledgeCount] = await Promise.all([
     fetchKnowledgePageData(user.id, EMPTY_KNOWLEDGE_PARAMS),
-    fetchResourcesPageData(),
-    fetchAiSkillsPageData(),
+    fetchResourceCount(),
+    fetchSkillCount(),
     fetchKnowledgeRecordCount(user.id),
   ])
   const recentRecords = records.slice(0, 5)
@@ -52,8 +53,8 @@ export default async function AdminDashboardPage() {
           value={recordsError || knowledgeCount.error ? '-' : knowledgeCount.count ?? records.length}
           icon={<BookOpen />}
         />
-        <StatCard href="/admin/resources" label="资源链接" value={resources.error ? '-' : resources.items.length} icon={<Boxes />} />
-        <StatCard href="/admin/skills" label="技能条目" value={skills.error ? '-' : skills.skills.length} icon={<Sparkles />} />
+        <StatCard href="/admin/resources" label="资源链接" value={resourceCount.error ? '-' : resourceCount.count ?? 0} icon={<Boxes />} />
+        <StatCard href="/admin/skills" label="技能条目" value={skillCount.error ? '-' : skillCount.count ?? 0} icon={<Sparkles />} />
       </section>
 
       <Card>

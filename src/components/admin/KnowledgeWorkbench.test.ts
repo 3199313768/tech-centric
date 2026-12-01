@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const source = readFileSync('src/components/admin/KnowledgeWorkbench.tsx', 'utf8')
+const source = [
+  'src/components/admin/KnowledgeWorkbench.tsx',
+  'src/components/admin/KnowledgeRecordDialog.tsx',
+  'src/components/admin/KnowledgeDeleteDialog.tsx',
+].map((file) => readFileSync(file, 'utf8')).join('\n')
 const pageSource = readFileSync('src/app/admin/knowledge/page.tsx', 'utf8')
 
 describe('knowledge workbench Oxygen controls', () => {

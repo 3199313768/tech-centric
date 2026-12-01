@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import type { User } from '@supabase/supabase-js'
 import { getSessionProfile } from '@/lib/auth/getSessionProfile'
@@ -32,3 +33,14 @@ export async function requireSuperAdmin(): Promise<{
   }
   return { user: profile.user, error: null }
 }
+
+/**
+ * 仅限 RSC 页面/layout 使用的缓存版本。
+ *
+ * Next 的 layout 与 page 会并行渲染，两边各调一次 requireSuperAdmin() 会重复
+ * auth.getUser() + profiles 查询。React cache 的作用域是单次请求，正好用于合并这两次调用。
+ *
+ * 注意：Route Handler / Server Action 仍使用未缓存的 requireSuperAdmin()，
+ * 避免把“请求级缓存”误当成跨请求缓存。
+ */
+export const requireSuperAdminPage = cache(requireSuperAdmin)

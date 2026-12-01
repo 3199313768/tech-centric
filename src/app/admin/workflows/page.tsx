@@ -1,6 +1,6 @@
 import { PageHeader, StatusMessage } from '@oxygen-design/patterns'
 import { WorkflowWorkbench } from '@/components/admin/workflows/WorkflowWorkbench'
-import { requireSuperAdmin } from '@/lib/auth/requireUser'
+import { requireSuperAdminPage } from '@/lib/auth/requireUser'
 import { createClient } from '@/lib/supabase/server'
 import { normalizeWorkflowCanvas } from '@/lib/workflows/normalize'
 import { normalizeWorkflowRuns } from '@/lib/workflows/runs'
@@ -8,7 +8,7 @@ import { readWorkflowState } from '@/lib/workflows/stateStore'
 import { getAdminNavLabel } from '@/lib/admin/navigation'
 
 export default async function AdminWorkflowsPage() {
-  const { user } = await requireSuperAdmin()
+  const { user } = await requireSuperAdminPage()
   if (!user) return null
 
   const state = await readWorkflowState(await createClient(), user.id)

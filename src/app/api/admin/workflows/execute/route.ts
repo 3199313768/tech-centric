@@ -74,7 +74,7 @@ export async function POST(request: Request) {
   }
   if (jsonSize(body) > MAX_BODY_BYTES) return errorResponse('请求内容过大。', 413)
   const input = parseRequestBody(body)
-  if (!input || jsonSize({ inputs: input?.inputs, variables: input?.variables }) > MAX_CONTEXT_BYTES) {
+  if (!input || jsonSize({ inputs: input.inputs, variables: input.variables }) > MAX_CONTEXT_BYTES) {
     return errorResponse('执行请求参数无效。', 400)
   }
 

@@ -2,6 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
+import type { WorkflowNodeKind } from '@/lib/workflows/types'
+
+/** 命令只描述“要做什么”，执行由调用方在事件阶段完成，避免在渲染期捕获 ref。 */
+export type WorkflowCommandData =
+  | { kind: 'node'; nodeKind: WorkflowNodeKind; subtype: string; title: string }
+  | { kind: 'template'; templateId: string }
+  | { kind: 'mode'; mode: 'edit' | 'preview' | 'run' }
+  | { kind: 'action'; action: 'new-flow' | 'generate' | 'fit' | 'toggle-inspector' | 'export-current' | 'export-all' | 'undo' | 'redo' }
 
 export type WorkflowCommand = {
   id: string
@@ -9,17 +17,18 @@ export type WorkflowCommand = {
   group: string
   hint?: string
   keywords?: string
-  run: () => void
+  data: WorkflowCommandData
 }
 
 interface WorkflowCommandPaletteProps {
   open: boolean
   commands: WorkflowCommand[]
   onClose: () => void
+  onRun: (command: WorkflowCommand) => void
 }
 
 /** ⌘K 命令面板：搜索节点、模板和常用操作，避免在侧栏里翻找。 */
-export function WorkflowCommandPalette({ open, commands, onClose }: WorkflowCommandPaletteProps) {
+export function WorkflowCommandPalette({ open, commands, onClose, onRun }: WorkflowCommandPaletteProps) {
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -59,7 +68,7 @@ export function WorkflowCommandPalette({ open, commands, onClose }: WorkflowComm
 
   const runCommand = (command: WorkflowCommand | undefined) => {
     if (!command) return
-    command.run()
+    onRun(command)
     closePalette()
   }
 

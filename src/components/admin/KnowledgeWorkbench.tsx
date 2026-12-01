@@ -3,27 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { EmptyState, PageHeader, StatusMessage } from '@oxygen-design/patterns'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   Badge,
   Button,
   Card,
   CardContent,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Field,
   FieldControl,
-  FieldError,
   FieldLabel,
   Input,
   Select,
@@ -33,15 +18,17 @@ import {
   SelectValue,
   Table,
   Tag,
-  Textarea,
   type TableColumn,
 } from '@oxygen-design/ui'
 import { createKbRecord, deleteKbRecord, updateKbRecord } from '@/lib/knowledge/actions'
 import { createClient } from '@/lib/supabase/client'
 import { canStartDelete, filterKnowledgeRecords, parseKnowledgeTags, type KnowledgeFilters } from '@/lib/knowledge/admin'
 import { KB_RECORDS_PAGE_SIZE, KB_RECORD_TYPES, getKbRecordTypeLabel, isKbRecordType, type KbRecordType } from '@/lib/knowledge/constants'
+import { mapKbRecordRows } from '@/lib/knowledge/rows'
 import type { KbRecord } from '@/lib/knowledge/types'
 import { getAdminNavLabel } from '@/lib/admin/navigation'
+import { KnowledgeDeleteDialog } from './KnowledgeDeleteDialog'
+import { KnowledgeRecordDialog, type KnowledgeDraft } from './KnowledgeRecordDialog'
 import { useTableRegion } from './useTableRegion'
 
 interface KnowledgeWorkbenchProps {
@@ -50,13 +37,7 @@ interface KnowledgeWorkbenchProps {
   userId: string
 }
 
-interface KnowledgeDraft {
-  type: KbRecordType
-  content: string
-  tags: string
-}
-
-const DEFAULT_TYPE = 'text'
+const DEFAULT_TYPE: KbRecordType = KB_RECORD_TYPES[0].id
 
 export function KnowledgeWorkbench({ initialRecords, initialHasMore, userId }: KnowledgeWorkbenchProps) {
   const [records, setRecords] = useState(initialRecords)
@@ -75,10 +56,20 @@ export function KnowledgeWorkbench({ initialRecords, initialHasMore, userId }: K
   const [contentError, setContentError] = useState<string | null>(null)
   const mountedRef = useRef(true)
   const loadingMoreRef = useRef(false)
+  /**
+   * 服务端分页偏移量与“已加载条数”分开维护。
+   * 本地新增/删除会改变 records.length，但服务端窗口没有移动；继续用 records.length 当 offset
+   * 会跳过或重复记录。这里只在本页确实新增/删除成功后修正偏移量。
+   */
+  const nextOffsetRef = useRef(initialRecords.length)
   const supabase = useMemo(() => createClient(), [])
   const searchRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => () => { mountedRef.current = false }, [])
+  // StrictMode 开发环境会“挂载→清理→再挂载”，setup 里必须复位，否则异步回调会一直以为已卸载。
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -114,12 +105,22 @@ export function KnowledgeWorkbench({ initialRecords, initialHasMore, userId }: K
   const tableRef = useRef<HTMLTableElement>(null)
   useTableRegion(tableRef, '知识记录列表', visibleRecords.length > 0)
 
+  /** 打开/关闭表单时统一清理校验提示，避免新增、编辑、取消三个入口漏清某一个字段。 */
+  const clearFormErrors = () => {
+    setFormError(null)
+    setContentError(null)
+  }
+
+  const updateDraft = (patch: Partial<KnowledgeDraft>) => {
+    setDraft((current) => ({ ...current, ...patch }))
+    if (patch.content !== undefined && contentError) setContentError(null)
+  }
+
   const openCreate = () => {
     setEditingRecord(null)
     setDraft({ type: DEFAULT_TYPE, content: '', tags: '' })
     setError(null)
-    setFormError(null)
-    setContentError(null)
+    clearFormErrors()
     setIsCreating(true)
   }
 
@@ -128,8 +129,7 @@ export function KnowledgeWorkbench({ initialRecords, initialHasMore, userId }: K
     setEditingRecord(record)
     setDraft({ type: isKbRecordType(record.type) ? record.type : DEFAULT_TYPE, content: record.content, tags: (record.tags ?? []).join(', ') })
     setError(null)
-    setFormError(null)
-    setContentError(null)
+    clearFormErrors()
   }
 
   const closeDialog = () => {
@@ -137,8 +137,7 @@ export function KnowledgeWorkbench({ initialRecords, initialHasMore, userId }: K
       setIsCreating(false)
       setEditingRecord(null)
       setError(null)
-      setFormError(null)
-      setContentError(null)
+      clearFormErrors()
     }
   }
 
@@ -153,30 +152,40 @@ export function KnowledgeWorkbench({ initialRecords, initialHasMore, userId }: K
     setFormError(null)
     setIsSaving(true)
     const input = { type: draft.type, content, tags: parseKnowledgeTags(draft.tags) }
-    if (editingRecord) {
-      const result = await updateKbRecord(editingRecord.id, input)
-      if (!mountedRef.current) return
-      if (result.error) {
-        setFormError(result.error)
-        setIsSaving(false)
-        return
+    try {
+      if (editingRecord) {
+        const result = await updateKbRecord(editingRecord.id, input)
+        if (!mountedRef.current) return
+        if (result.error) {
+          setFormError(result.error)
+          return
+        }
+        setRecords((current) => current.map((record) => record.id === editingRecord.id ? { ...record, ...input } : record))
+      } else {
+        const result = await createKbRecord(input)
+        if (!mountedRef.current) return
+        if (result.error) {
+          setFormError(result.error)
+          return
+        }
+        const created = result.record
+        if (created) {
+          // 新记录插在列表顶部，后续服务端窗口整体后移一位。
+          nextOffsetRef.current += 1
+          setRecords((current) => [created, ...current])
+        }
       }
-      setRecords((current) => current.map((record) => record.id === editingRecord.id ? { ...record, ...input } : record))
-    } else {
-      const result = await createKbRecord(input)
-      if (!mountedRef.current) return
-      if (result.error) {
-        setFormError(result.error)
-        setIsSaving(false)
-        return
+      setIsCreating(false)
+      setEditingRecord(null)
+      clearFormErrors()
+    } catch (caught) {
+      // Server Action 网络失败会直接抛错；兜底成表单错误，避免按钮一直停在“保存中”。
+      if (mountedRef.current) {
+        setFormError(caught instanceof Error ? caught.message : '保存失败，请稍后重试。')
       }
-      if (result.record) setRecords((current) => [result.record as KbRecord, ...current])
+    } finally {
+      if (mountedRef.current) setIsSaving(false)
     }
-    setIsSaving(false)
-    setIsCreating(false)
-    setEditingRecord(null)
-    setFormError(null)
-    setContentError(null)
   }
 
   /** 后台列表与首页使用同一套 50 条分页；之前只取首批数据且没有入口加载后续记录。 */
@@ -186,26 +195,30 @@ export function KnowledgeWorkbench({ initialRecords, initialHasMore, userId }: K
     setIsLoadingMore(true)
     setLoadMoreError(null)
     try {
+      const offset = nextOffsetRef.current
       const { data, error: loadError } = await supabase
         .from('kb_records')
         .select('*')
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
-        .range(records.length, records.length + KB_RECORDS_PAGE_SIZE - 1)
+        .range(offset, offset + KB_RECORDS_PAGE_SIZE - 1)
       if (!mountedRef.current) return
       if (loadError) {
         setLoadMoreError(loadError.message)
         return
       }
-      const nextRecords = (data ?? []) as KbRecord[]
+      const rows = data ?? []
+      const nextRecords = mapKbRecordRows(rows)
+      // 偏移量按服务端原始行数推进，坏行被丢弃时下一轮仍从正确位置继续。
+      nextOffsetRef.current = offset + rows.length
       setRecords((current) => {
         const loadedIds = new Set(current.map((record) => record.id))
         return [...current, ...nextRecords.filter((record) => !loadedIds.has(record.id))]
       })
-      setHasMore(nextRecords.length === KB_RECORDS_PAGE_SIZE)
-    } catch (error) {
+      setHasMore(rows.length === KB_RECORDS_PAGE_SIZE)
+    } catch (caught) {
       if (mountedRef.current) {
-        setLoadMoreError(error instanceof Error ? error.message : '加载更多失败，请稍后重试。')
+        setLoadMoreError(caught instanceof Error ? caught.message : '加载更多失败，请稍后重试。')
       }
     } finally {
       loadingMoreRef.current = false
@@ -217,15 +230,26 @@ export function KnowledgeWorkbench({ initialRecords, initialHasMore, userId }: K
     if (isDeleting || !canStartDelete(deletingId, recordId)) return
     setIsDeleting(true)
     setError(null)
-    const result = await deleteKbRecord(recordId)
-    if (!mountedRef.current) return
-    if (result.error) {
-      setError(result.error)
-    } else {
-      setRecords((current) => current.filter((record) => record.id !== recordId))
+    try {
+      const result = await deleteKbRecord(recordId)
+      if (!mountedRef.current) return
+      if (result.error) {
+        setError(result.error)
+      } else {
+        // 删除了一条已加载记录，服务端窗口起点随之前移一位。
+        nextOffsetRef.current = Math.max(0, nextOffsetRef.current - 1)
+        setRecords((current) => current.filter((record) => record.id !== recordId))
+      }
+    } catch (caught) {
+      if (mountedRef.current) {
+        setError(caught instanceof Error ? caught.message : '删除失败，请稍后重试。')
+      }
+    } finally {
+      if (mountedRef.current) {
+        setIsDeleting(false)
+        setDeletingId(null)
+      }
     }
-    setIsDeleting(false)
-    setDeletingId(null)
   }
 
   const columns: TableColumn<KbRecord>[] = [
@@ -410,94 +434,26 @@ export function KnowledgeWorkbench({ initialRecords, initialHasMore, userId }: K
         </StatusMessage>
       ) : null}
 
-      <Dialog open={isDialogOpen} onOpenChange={(open) => { if (!open) closeDialog() }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{editingRecord ? '编辑知识' : '新增知识'}</DialogTitle>
-            <DialogDescription>填写知识类型、内容和标签；内容为必填项。</DialogDescription>
-          </DialogHeader>
+      <KnowledgeRecordDialog
+        open={isDialogOpen}
+        editingRecord={editingRecord}
+        draft={draft}
+        isSaving={isSaving}
+        formError={formError}
+        contentError={contentError}
+        onChange={updateDraft}
+        onClose={closeDialog}
+        onSave={handleSave}
+      />
 
-          {formError ? <StatusMessage title="保存失败" tone="error">{formError}</StatusMessage> : null}
-
-          <div className="oxygen-admin-form">
-            <Field required>
-              <FieldLabel>类型</FieldLabel>
-              <Select
-                value={draft.type}
-                onValueChange={(value) => {
-                  if (isKbRecordType(value)) setDraft({ ...draft, type: value })
-                }}
-              >
-                <SelectTrigger aria-label="知识类型">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {KB_RECORD_TYPES.map((recordType) => (
-                    <SelectItem key={recordType.id} value={recordType.id}>{recordType.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <Field required invalid={Boolean(contentError)}>
-              <FieldLabel>内容</FieldLabel>
-              <FieldControl>
-                <Textarea
-                  rows={6}
-                  value={draft.content}
-                  onChange={(event) => {
-                    setDraft({ ...draft, content: event.target.value })
-                    if (contentError) setContentError(null)
-                  }}
-                />
-              </FieldControl>
-              <FieldError>{contentError}</FieldError>
-            </Field>
-
-            <Field>
-              <FieldLabel>标签</FieldLabel>
-              <FieldControl>
-                <Input
-                  value={draft.tags}
-                  onChange={(event) => setDraft({ ...draft, tags: event.target.value })}
-                  placeholder="多个标签用逗号分隔"
-                />
-              </FieldControl>
-            </Field>
-          </div>
-
-          <DialogFooter>
-            <Button type="button" variant="secondary" onClick={closeDialog} disabled={isSaving}>取消</Button>
-            <Button type="button" onClick={handleSave} loading={isSaving}>
-              {isSaving ? '保存中' : '保存'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={deletingId !== null} onOpenChange={(open) => { if (!open && !isDeleting) setDeletingId(null) }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>确认删除知识？</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deletingRecord ? `“${deletingRecord.content.slice(0, 60)}”删除后无法恢复。` : '删除后无法恢复。'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>取消</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={(event) => {
-                event.preventDefault()
-                if (deletingId) void handleDelete(deletingId)
-              }}
-            >
-              {isDeleting ? '删除中' : '确认删除'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <KnowledgeDeleteDialog
+        record={deletingRecord}
+        isDeleting={isDeleting}
+        onCancel={() => setDeletingId(null)}
+        onConfirm={() => {
+          if (deletingId) void handleDelete(deletingId)
+        }}
+      />
     </div>
   )
 }

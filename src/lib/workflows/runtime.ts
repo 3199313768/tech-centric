@@ -147,6 +147,15 @@ export function followWorkflowError(run: WorkflowRun, workflow: WorkflowDocument
   return withTimestamp(run, { status: 'running', currentNodeId: edge.target.nodeId, nextPortId: null, waiting: null, error: null })
 }
 
+/**
+ * 执行器抛出未预期异常时，把运行落成明确的 failed 状态。
+ * 之前只在 UI 上提示错误，持久化里仍是 running，刷新后会留下“僵尸运行”。
+ */
+export function failWorkflowRun(run: WorkflowRun, error: string): WorkflowRun {
+  if (run.status === 'completed' || run.status === 'cancelled') return run
+  return failRun(run, error)
+}
+
 export function startWorkflow(workflow: WorkflowDocument, inputs: WorkflowValueMap): WorkflowRun {
   const timestamp = now()
   const entryNodeId = workflow.settings.entryNodeId

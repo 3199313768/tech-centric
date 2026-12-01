@@ -4,10 +4,10 @@ import { redirect } from 'next/navigation'
 import { StatusMessage } from '@oxygen-design/patterns'
 import { ConfigProvider } from '@oxygen-design/ui'
 import { AdminShell } from '@/components/admin/AdminShell'
-import { requireSuperAdmin } from '@/lib/auth/requireUser'
+import { requireSuperAdminPage } from '@/lib/auth/requireUser'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, error } = await requireSuperAdmin()
+  const { user, error } = await requireSuperAdminPage()
   if (!user && error) redirect('/login?next=/admin')
   if (error) {
     return (

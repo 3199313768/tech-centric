@@ -1,9 +1,16 @@
 'use client'
 
-import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Maximize, Minus, Plus, Redo2, Trash2, Undo2 } from 'lucide-react'
+import { edgeGeometry, portPoint } from '@/lib/workflows/canvasGeometry'
 import { addEdge, addNode, moveNodes } from '@/lib/workflows/graph'
-import type { WorkflowDocument, WorkflowNode, WorkflowNodeKind } from '@/lib/workflows/types'
+import {
+  WORKFLOW_CANVAS_HEIGHT as CANVAS_HEIGHT,
+  WORKFLOW_CANVAS_WIDTH as CANVAS_WIDTH,
+  WORKFLOW_NODE_HEIGHT as NODE_HEIGHT,
+  WORKFLOW_NODE_WIDTH as NODE_WIDTH,
+} from '@/lib/workflows/geometry'
+import type { WorkflowDocument, WorkflowNodeKind } from '@/lib/workflows/types'
 import { WorkflowMinimap } from './WorkflowMinimap'
 import { WorkflowNode as WorkflowNodeCard } from './WorkflowNode'
 
@@ -41,10 +48,6 @@ interface PinchState {
   worldY: number
 }
 
-const CANVAS_WIDTH = 2200
-const CANVAS_HEIGHT = 1400
-const NODE_WIDTH = 180
-const NODE_HEIGHT = 128
 const MIN_ZOOM = 0.35
 const MAX_ZOOM = 2
 
@@ -77,7 +80,13 @@ export function WorkflowCanvas({
   const panRef = useRef<PanState | null>(null)
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map())
   const pinchRef = useRef<PinchState | null>(null)
+  /** wheel 监听只挂一次；通过 ref 读取最新 workflow，避免每次平移/缩放都重挂监听。 */
+  const wheelStateRef = useRef({ workflow, onUpdateWorkflow })
   const readOnly = mode !== 'edit'
+
+  useEffect(() => {
+    wheelStateRef.current = { workflow, onUpdateWorkflow }
+  })
 
   useEffect(() => {
     const element = canvasRef.current
@@ -94,23 +103,24 @@ export function WorkflowCanvas({
     const element = canvasRef.current
     if (!element) return
     const handleWheel = (event: WheelEvent) => {
+      const { workflow: currentWorkflow, onUpdateWorkflow: updateWorkflow } = wheelStateRef.current
       if (!event.ctrlKey && !event.metaKey) {
         event.preventDefault()
-        onUpdateWorkflow({ ...workflow, viewport: { ...workflow.viewport, x: workflow.viewport.x - event.deltaX, y: workflow.viewport.y - event.deltaY } })
+        updateWorkflow({ ...currentWorkflow, viewport: { ...currentWorkflow.viewport, x: currentWorkflow.viewport.x - event.deltaX, y: currentWorkflow.viewport.y - event.deltaY } })
         return
       }
       event.preventDefault()
       const rect = element.getBoundingClientRect()
       const pointerX = event.clientX - rect.left
       const pointerY = event.clientY - rect.top
-      const nextZoom = clampZoom(workflow.viewport.zoom * Math.exp(-event.deltaY * 0.0015))
-      const worldX = (pointerX - workflow.viewport.x) / workflow.viewport.zoom
-      const worldY = (pointerY - workflow.viewport.y) / workflow.viewport.zoom
-      onUpdateWorkflow({ ...workflow, viewport: { x: pointerX - worldX * nextZoom, y: pointerY - worldY * nextZoom, zoom: nextZoom } })
+      const nextZoom = clampZoom(currentWorkflow.viewport.zoom * Math.exp(-event.deltaY * 0.0015))
+      const worldX = (pointerX - currentWorkflow.viewport.x) / currentWorkflow.viewport.zoom
+      const worldY = (pointerY - currentWorkflow.viewport.y) / currentWorkflow.viewport.zoom
+      updateWorkflow({ ...currentWorkflow, viewport: { x: pointerX - worldX * nextZoom, y: pointerY - worldY * nextZoom, zoom: nextZoom } })
     }
     element.addEventListener('wheel', handleWheel, { passive: false })
     return () => element.removeEventListener('wheel', handleWheel)
-  }, [workflow, onUpdateWorkflow])
+  }, [])
 
   useEffect(() => {
     if (!connectionStart) return
@@ -227,45 +237,16 @@ export function WorkflowCanvas({
     })
   }
 
-  const portPoint = (node: WorkflowNode, side: 'input' | 'output', portId: string) => {
-    const ports = side === 'input' ? node.inputs : node.outputs
-    const index = Math.max(0, ports.findIndex((port) => port.id === portId))
-    const count = Math.max(1, ports.length)
-    const spacing = side === 'output' ? 34 : 28
-    return {
-      x: node.position.x + NODE_WIDTH / 2 + (index - (count - 1) / 2) * spacing,
-      y: node.position.y + (side === 'input' ? 0 : NODE_HEIGHT),
-    }
-  }
-  const getNode = (nodeId: string) => workflow.nodes.find((node) => node.id === nodeId)
-
-  /** 计算连线路径与标签位置；error 端口向右绕行，避免穿过中间的节点。 */
-  const edgeGeometry = (edge: WorkflowDocument['edges'][number]) => {
-    const source = getNode(edge.source.nodeId)
-    const target = getNode(edge.target.nodeId)
-    if (!source || !target) return null
-    const from = portPoint(source, 'output', edge.source.portId)
-    const to = portPoint(target, 'input', edge.target.portId)
-    const isError = edge.source.portId === 'error'
-    const bend = Math.max(24, Math.min(90, Math.abs(to.y - from.y) / 2))
-    const controlX = isError ? Math.max(from.x, to.x) + 400 : 0
-    const c1 = isError ? { x: controlX, y: from.y } : { x: from.x, y: from.y + bend }
-    const c2 = isError ? { x: controlX, y: to.y } : { x: to.x, y: to.y - bend }
-    return {
-      path: `M ${from.x} ${from.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${to.x} ${to.y}`,
-      labelX: (from.x + 3 * c1.x + 3 * c2.x + to.x) / 8,
-      labelY: (from.y + 3 * c1.y + 3 * c2.y + to.y) / 8,
-      from,
-      to,
-    }
-  }
+  // 节点 Map 只在 nodes 数组变化时重建，平移/缩放不会触发。
+  const nodesById = useMemo(() => new Map(workflow.nodes.map((node) => [node.id, node])), [workflow.nodes])
+  const getNode = (nodeId: string) => nodesById.get(nodeId)
 
   const selectedEdge = selectedEdgeId ? workflow.edges.find((edge) => edge.id === selectedEdgeId) ?? null : null
-  const edgeSource = selectedEdge ? getNode(selectedEdge.source.nodeId) : null
-  const edgeTarget = selectedEdge ? getNode(selectedEdge.target.nodeId) : null
+  const edgeSource = selectedEdge ? getNode(selectedEdge.source.nodeId) ?? null : null
+  const edgeTarget = selectedEdge ? getNode(selectedEdge.target.nodeId) ?? null : null
   const edgePopoverPosition = (() => {
     if (!selectedEdge || !edgeSource || !edgeTarget || readOnly) return null
-    const geometry = edgeGeometry(selectedEdge)
+    const geometry = edgeGeometry(selectedEdge, nodesById)
     if (!geometry) return null
     const left = workflow.viewport.x + geometry.labelX * workflow.viewport.zoom
     const top = workflow.viewport.y + geometry.labelY * workflow.viewport.zoom
@@ -297,7 +278,7 @@ export function WorkflowCanvas({
       <div className="sg-workflow-canvas__surface" style={{ transform: `translate(${workflow.viewport.x}px, ${workflow.viewport.y}px) scale(${workflow.viewport.zoom})`, width: CANVAS_WIDTH, height: CANVAS_HEIGHT }}>
         <svg className={`sg-workflow-edges${readOnly ? ' sg-workflow-edges--readonly' : ''}`} width={CANVAS_WIDTH} height={CANVAS_HEIGHT} aria-label="流程连线" role="group">
           {workflow.edges.map((edge) => {
-            const geometry = edgeGeometry(edge)
+            const geometry = edgeGeometry(edge, nodesById)
             if (!geometry) return null
             const selected = edge.id === selectedEdgeId
             const sourceTitle = getNode(edge.source.nodeId)?.title ?? '节点'

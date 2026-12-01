@@ -1,13 +1,12 @@
 'use client'
 
-import { useRef, type PointerEvent as ReactPointerEvent } from 'react'
+import { useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { WORKFLOW_NODE_HEIGHT as NODE_HEIGHT, WORKFLOW_NODE_WIDTH as NODE_WIDTH } from '@/lib/workflows/geometry'
 import type { WorkflowDocument } from '@/lib/workflows/types'
 
 const MAP_WIDTH = 168
 const MAP_HEIGHT = 112
 const MAP_PADDING = 8
-const NODE_WIDTH = 180
-const NODE_HEIGHT = 128
 
 interface WorkflowMinimapProps {
   workflow: WorkflowDocument
@@ -68,12 +67,32 @@ export function WorkflowMinimap({ workflow, canvasWidth, canvasHeight, onPan }: 
   }
   const stopDragging = () => { draggingRef.current = false }
 
+  /**
+   * 缩略图原本只有指针拖拽，键盘用户无法操作，却又对屏幕阅读器 aria-hidden。
+   * 这里补方向键平移：以当前视口中心为基准，按世界坐标移动。
+   */
+  const handleKeyDown = (event: ReactKeyboardEvent<SVGSVGElement>) => {
+    const step = 120
+    const delta = event.key === 'ArrowLeft' ? { x: -step, y: 0 }
+      : event.key === 'ArrowRight' ? { x: step, y: 0 }
+        : event.key === 'ArrowUp' ? { x: 0, y: -step }
+          : event.key === 'ArrowDown' ? { x: 0, y: step }
+            : null
+    if (!delta) return
+    event.preventDefault()
+    onPan(visibleWorld.x + visibleWorld.width / 2 + delta.x, visibleWorld.y + visibleWorld.height / 2 + delta.y)
+  }
+
   return (
-    <div className="sg-workflow-minimap" aria-hidden>
+    <div className="sg-workflow-minimap">
       <svg
         width={MAP_WIDTH}
         height={MAP_HEIGHT}
         viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
+        role="group"
+        tabIndex={0}
+        aria-label="流程缩略图：拖动定位，或使用方向键平移画布"
+        onKeyDown={handleKeyDown}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={stopDragging}

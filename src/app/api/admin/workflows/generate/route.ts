@@ -47,13 +47,24 @@ export async function POST(request: Request) {
   if (!brief) return errorResponse('请提供一句话流程描述。', 400)
   if (brief.length > MAX_PROMPT_CHARS) return errorResponse(`描述最多 ${MAX_PROMPT_CHARS} 字。`, 400)
 
-  const userId = auth.user?.id
-  if (!userId) return errorResponse('请先登录', 401)
+  // requireApiSuperAdmin 已保证 user 非空，这里不再重复判空。
+  const userId = auth.user.id
   const now = Date.now()
   const last = lastGeneratedAt.get(userId)
-  if (last && now - last < COOLDOWN_MS) return errorResponse('生成太频繁，请稍等几秒再试。', 429)
-  if (lastGeneratedAt.size > 500) lastGeneratedAt.delete(lastGeneratedAt.keys().next().value as string)
+  if (last && now - last < COOLDOWN_MS) {
+    const retryAfter = Math.max(1, Math.ceil((COOLDOWN_MS - (now - last)) / 1000))
+    const response = errorResponse('生成太频繁，请稍等几秒再试。', 429)
+    response.headers.set('Retry-After', String(retryAfter))
+    return response
+  }
+  if (lastGeneratedAt.size > 500) {
+    // Map 按插入顺序迭代，淘汰最早的一条，防止长期运行后无界增长。
+    const oldest = lastGeneratedAt.keys().next()
+    if (!oldest.done) lastGeneratedAt.delete(oldest.value)
+  }
   lastGeneratedAt.set(userId, now)
+  // 说明：这是单实例内存限流，冷启动/多实例会各自计数；跨实例限流需要数据库或 Redis，
+  // 当前仓库没有对应基础设施，因此先保留 best-effort 行为。
 
   let lastError = 'AI 返回的流程结构不符合要求。'
   let deepseekDown = false

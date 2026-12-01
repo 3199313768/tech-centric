@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { requireSuperAdmin } from '@/lib/auth/requireUser'
 import { createClient } from '@/lib/supabase/server'
 import type { KbRecord } from '@/lib/knowledge/types'
+import { mapKbRecordRow } from '@/lib/knowledge/rows'
 import { isKbRecordType } from '@/lib/knowledge/constants'
 import { scheduleRagReindex } from '@/lib/rag/reindexTrigger'
 import { knowledgePublicRoute } from '@/lib/site/routes'
@@ -91,5 +92,5 @@ export async function createKbRecord(input: {
   if (input.isPublic) {
     scheduleRagReindex('kb_create')
   }
-  return { error: null, record: data as KbRecord }
+  return { error: null, record: mapKbRecordRow(data) ?? undefined }
 }

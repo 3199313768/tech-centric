@@ -1,75 +1,17 @@
 import type { WorkflowRunMetadata } from './types'
+import { createSaveCoordinator, type SaveCoordinator, type SaveState } from './saveCoordinator'
 
-export interface WorkflowRunSaveState {
-  pending: boolean
-  error: Error | null
-}
+export type WorkflowRunSaveState = SaveState
+export type WorkflowRunSaveCoordinator = SaveCoordinator<WorkflowRunMetadata>
 
-export interface WorkflowRunSaveCoordinator {
-  schedule: (metadata: WorkflowRunMetadata) => void
-  retry: () => void
-  flush: () => Promise<void>
-  dispose: () => void
-  getState: () => WorkflowRunSaveState
-}
-
+/**
+ * 运行记录的防抖保存入口。
+ * 与画布保存共用 `saveCoordinator.ts`，避免两份实现后续出现行为分叉。
+ */
 export function createWorkflowRunSaveCoordinator(
   save: (metadata: WorkflowRunMetadata) => Promise<{ error: Error | null }>,
   delayMs = 450,
   onStateChange?: (state: WorkflowRunSaveState) => void,
 ): WorkflowRunSaveCoordinator {
-  let timer: ReturnType<typeof setTimeout> | null = null
-  let latestMetadata: WorkflowRunMetadata | null = null
-  let requestSequence = 0
-  let disposed = false
-  let state: WorkflowRunSaveState = { pending: false, error: null }
-
-  const setState = (next: WorkflowRunSaveState) => {
-    state = next
-    onStateChange?.(next)
-  }
-
-  const clearTimer = () => {
-    if (timer !== null) {
-      clearTimeout(timer)
-      timer = null
-    }
-  }
-
-  const send = async (metadata: WorkflowRunMetadata, sequence: number) => {
-    const result = await save(metadata)
-    if (disposed || sequence !== requestSequence) return
-    setState({ pending: false, error: result.error })
-  }
-
-  const flush = async () => {
-    clearTimer()
-    if (!latestMetadata || disposed) return
-    const sequence = requestSequence
-    await send(latestMetadata, sequence)
-  }
-
-  return {
-    schedule(metadata) {
-      latestMetadata = metadata
-      requestSequence += 1
-      setState({ pending: true, error: null })
-      clearTimer()
-      timer = setTimeout(() => { timer = null; void send(metadata, requestSequence) }, delayMs)
-    },
-    retry() {
-      if (!latestMetadata || disposed) return
-      requestSequence += 1
-      setState({ pending: true, error: null })
-      void send(latestMetadata, requestSequence)
-    },
-    flush,
-    dispose() {
-      disposed = true
-      clearTimer()
-    },
-    getState() {
-      return state
-    },
-  }
+  return createSaveCoordinator(save, delayMs, onStateChange)
 }

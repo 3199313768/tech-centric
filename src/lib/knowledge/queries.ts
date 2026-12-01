@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { KB_RECORDS_PAGE_SIZE, KB_TAGS_PAGE_SIZE } from '@/lib/knowledge/constants'
+import { mapKbRecordRow, mapKbRecordRows } from '@/lib/knowledge/rows'
 import type { KnowledgePageData, KnowledgeSearchParams, KbRecord } from '@/lib/knowledge/types'
 
 async function fetchAllUserTagsViaRpc(userId: string): Promise<string[] | null> {
@@ -78,12 +79,13 @@ export async function fetchKnowledgePageData(
     fetchAllUserTags(userId),
   ])
 
-  const recordList = (records ?? []) as KbRecord[]
+  const rawRecords = records ?? []
+  const recordList = mapKbRecordRows(rawRecords)
 
   return {
     records: recordList,
     uniqueTags,
-    hasMore: recordList.length === KB_RECORDS_PAGE_SIZE,
+    hasMore: rawRecords.length === KB_RECORDS_PAGE_SIZE,
     recordsError: recordsError ? new Error(recordsError.message) : null,
   }
 }
@@ -117,5 +119,5 @@ export async function fetchPublicKbRecord(id: string): Promise<KbRecord | null> 
     return null
   }
 
-  return data as KbRecord
+  return mapKbRecordRow(data)
 }

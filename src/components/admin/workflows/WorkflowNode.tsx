@@ -1,7 +1,8 @@
 'use client'
 
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import type { WorkflowNode as WorkflowNodeData, WorkflowNodeColor, WorkflowPort } from '@/lib/workflows/types'
+import { WORKFLOW_NODE_KIND_SHORT_LABELS } from '@/lib/workflows/labels'
+import type { WorkflowNode as WorkflowNodeData, WorkflowPort } from '@/lib/workflows/types'
 
 interface WorkflowNodeProps {
   node: WorkflowNodeData
@@ -14,13 +15,7 @@ interface WorkflowNodeProps {
   onCompleteConnection: (nodeId: string, portId: string) => void
 }
 
-const KIND_LABELS: Record<WorkflowNodeData['kind'], string> = {
-  thinking: '思维',
-  human: '人工',
-  ai: 'AI',
-  system: '系统',
-  control: '控制',
-}
+const KIND_LABELS = WORKFLOW_NODE_KIND_SHORT_LABELS
 
 export function WorkflowNode({ node, selected, readOnly, onSelect, onMove, onUpdateTitle, onStartConnection, onCompleteConnection }: WorkflowNodeProps) {
   const [editing, setEditing] = useState(false)
@@ -70,7 +65,7 @@ export function WorkflowNode({ node, selected, readOnly, onSelect, onMove, onUpd
     />
   )
 
-  const color = node.color as WorkflowNodeColor
+  const color = node.color
   return (
     <article
       className={`sg-workflow-node sg-workflow-node--${color}${selected ? ' sg-workflow-node--selected' : ''}`}

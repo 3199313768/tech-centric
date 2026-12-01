@@ -27,7 +27,6 @@ export function WorkflowGenerateDialog({ open, onClose, onGenerated }: WorkflowG
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
   const controllerRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -101,7 +100,6 @@ export function WorkflowGenerateDialog({ open, onClose, onGenerated }: WorkflowG
   return (
     <div className="sg-workflow-generate" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
       <div
-        ref={panelRef}
         className="sg-workflow-generate__panel"
         role="dialog"
         aria-modal="true"

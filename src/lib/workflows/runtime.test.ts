@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { WorkflowDocument, WorkflowNode } from './types'
-import { advanceWorkflow, cancelWorkflow, getRunProgress, resolveWaiting, startWorkflow } from './runtime'
+import { advanceWorkflow, cancelWorkflow, failWorkflowRun, getRunProgress, resolveWaiting, startWorkflow } from './runtime'
 
 function makeNode(id: string, kind: WorkflowNode['kind'], subtype: string, outputs: WorkflowNode['outputs'] = [{ id: 'out', name: '下一步', dataType: 'json' }]): WorkflowNode {
   return {
@@ -134,6 +134,15 @@ describe('workflow runtime', () => {
     const result = advanceWorkflow(startWorkflow(cyclic, {}), cyclic, 3)
     expect(result.status).toBe('failed')
     expect(result.error).toContain('步数')
+  })
+
+  it('marks an unexpected execution failure as failed without overwriting cancelled runs', () => {
+    const running = startWorkflow(linearWorkflow, {})
+    const failed = failWorkflowRun(running, 'AI 执行失败')
+    expect(failed.status).toBe('failed')
+    expect(failed.error).toBe('AI 执行失败')
+    const cancelled = cancelWorkflow(running)
+    expect(failWorkflowRun(cancelled, 'AI 执行失败')).toBe(cancelled)
   })
 
   it('cancels a waiting run and reports progress without division by zero', () => {

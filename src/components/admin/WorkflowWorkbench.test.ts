@@ -4,14 +4,24 @@ import { readFileSync } from 'node:fs'
 const pageSource = readFileSync('src/app/admin/workflows/page.tsx', 'utf8')
 const componentSource = readFileSync('src/components/admin/workflows/WorkflowWorkbench.tsx', 'utf8')
 const sidebarSource = readFileSync('src/components/admin/workflows/WorkflowSidebar.tsx', 'utf8')
-const inspectorSource = readFileSync('src/components/admin/workflows/WorkflowInspector.tsx', 'utf8')
+const persistenceSource = readFileSync('src/components/admin/workflows/useWorkflowPersistence.ts', 'utf8')
+const historySource = readFileSync('src/components/admin/workflows/useWorkflowHistory.ts', 'utf8')
+const inspectorSource = [
+  'src/components/admin/workflows/WorkflowInspector.tsx',
+  'src/components/admin/workflows/WorkflowEdgeInspector.tsx',
+  'src/components/admin/workflows/WorkflowSettingsInspector.tsx',
+  'src/components/admin/workflows/WorkflowNodeInspector.tsx',
+].map((file) => readFileSync(file, 'utf8')).join('\n')
 const canvasSource = readFileSync('src/components/admin/workflows/WorkflowCanvas.tsx', 'utf8')
 const nodeSource = readFileSync('src/components/admin/workflows/WorkflowNode.tsx', 'utf8')
 const healthSource = readFileSync('src/components/admin/workflows/WorkflowHealth.tsx', 'utf8')
 const commandSource = readFileSync('src/components/admin/workflows/WorkflowCommandPalette.tsx', 'utf8')
 const minimapSource = readFileSync('src/components/admin/workflows/WorkflowMinimap.tsx', 'utf8')
 const generateSource = readFileSync('src/components/admin/workflows/WorkflowGenerateDialog.tsx', 'utf8')
-const workbenchSources = `${componentSource}\n${sidebarSource}\n${inspectorSource}\n${canvasSource}\n${nodeSource}\n${healthSource}\n${commandSource}\n${minimapSource}\n${generateSource}`
+const topbarSource = readFileSync('src/components/admin/workflows/WorkflowTopbar.tsx', 'utf8')
+const mobileTabsSource = readFileSync('src/components/admin/workflows/WorkflowMobileTabs.tsx', 'utf8')
+const deleteDialogSource = readFileSync('src/components/admin/workflows/WorkflowDeleteDialog.tsx', 'utf8')
+const workbenchSources = `${componentSource}\n${sidebarSource}\n${inspectorSource}\n${canvasSource}\n${nodeSource}\n${healthSource}\n${commandSource}\n${minimapSource}\n${generateSource}\n${topbarSource}\n${mobileTabsSource}\n${deleteDialogSource}`
 
 describe('admin workflow entry', () => {
   it('normalizes metadata before rendering the client workbench', () => {
@@ -23,10 +33,10 @@ describe('admin workflow entry', () => {
 
   it('keeps workflow runs in a separate metadata payload', () => {
     expect(pageSource).toContain('initialRuns')
-    expect(componentSource).toContain('saveWorkflowCanvas')
-    expect(componentSource).toContain('persistWorkflowRuns')
+    expect(persistenceSource).toContain('saveWorkflowCanvas')
+    expect(persistenceSource).toContain('persistWorkflowRuns')
     expect(componentSource).not.toContain('updateUser')
-    expect(componentSource).toContain('createWorkflowRunSaveCoordinator')
+    expect(persistenceSource).toContain('createWorkflowRunSaveCoordinator')
   })
 
   it('exposes the first-phase workbench controls and inspector fields', () => {
@@ -81,8 +91,8 @@ describe('admin workflow entry', () => {
     expect(componentSource).toContain('removeNodes')
     expect(componentSource).toContain('removeEdge')
     expect(componentSource).toContain('handleUpdateWorkflowMeta')
-    expect(componentSource).toContain('const undo =')
-    expect(componentSource).toContain('const redo =')
+    expect(historySource).toContain('const undo =')
+    expect(historySource).toContain('const redo =')
   })
 
   it('exposes stable canvas controls and connection anchors', () => {
@@ -96,7 +106,7 @@ describe('admin workflow entry', () => {
 
   it('implements the canvas-first redesign', () => {
     for (const label of ['sg-workflow-topbar', 'sg-workflow-run-drawer', 'WorkflowCommandPalette', 'data-mobile-view', 'sg-workflow-mobile-tabs']) {
-      expect(componentSource).toContain(label)
+      expect(workbenchSources).toContain(label)
     }
     expect(canvasSource).toContain('WorkflowMinimap')
     expect(canvasSource).toContain('sg-workflow-edge-popover')
@@ -108,11 +118,11 @@ describe('admin workflow entry', () => {
   it('keeps selection, save status, deletion and run controls as single sources of truth', () => {
     expect(componentSource).toContain('selectedNodeIds[selectedNodeIds.length - 1]')
     expect(componentSource).not.toContain('setSelectedNodeId(')
-    expect(componentSource).toContain('sg-workflow-statusbar')
-    expect(componentSource).toContain('sg-workflow-notice')
+    expect(topbarSource).toContain('sg-workflow-statusbar')
+    expect(topbarSource).toContain('sg-workflow-notice')
     expect(componentSource).toContain('pendingDeleteWorkflow')
-    expect(componentSource).toContain('<AlertDialog')
-    expect(componentSource).toContain('确认删除流程')
+    expect(deleteDialogSource).toContain('<AlertDialog')
+    expect(deleteDialogSource).toContain('确认删除流程')
     expect(canvasSource).toContain('target.closest')
     expect(nodeSource).not.toContain('onClick={(event) => onSelect')
     expect(componentSource).toContain('key={`${activeWorkflow.id}')
@@ -123,7 +133,7 @@ describe('admin workflow entry', () => {
 
   it('keeps the canvas-first topbar on Oxygen controls', () => {
     expect(componentSource).toContain("from '@oxygen-design/ui'")
-    expect(componentSource).toContain('sg-workflow-topbar')
+    expect(topbarSource).toContain('sg-workflow-topbar')
     expect(componentSource).not.toContain('<PageHeader')
     expect(componentSource).not.toContain('sg-admin-eyebrow')
     expect(pageSource).toContain('StatusMessage')
