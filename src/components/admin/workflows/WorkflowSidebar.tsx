@@ -1,12 +1,14 @@
 'use client'
 
 import { Copy, Plus, Search, Trash2 } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { WORKFLOW_NODE_GROUPS } from '@/lib/workflows/catalog'
 import { WORKFLOW_TEMPLATES } from '@/lib/workflows/library'
 import type { WorkflowDocument, WorkflowNodeKind } from '@/lib/workflows/types'
 
 export type WorkflowRailTab = 'flows' | 'nodes' | 'templates'
+
+const RAIL_TABS = ['flows', 'nodes', 'templates'] as const
 
 interface WorkflowSidebarProps {
   workflows: WorkflowDocument[]
@@ -52,6 +54,23 @@ export function WorkflowSidebar({
   const [nodeQuery, setNodeQuery] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  /** WAI-ARIA tabs 键盘约定：左右方向键切换，Home/End 跳到首尾。 */
+  const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+    if (!keys.includes(event.key)) return
+    event.preventDefault()
+    const nextIndex = event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? RAIL_TABS.length - 1
+        : event.key === 'ArrowRight'
+          ? (index + 1) % RAIL_TABS.length
+          : (index - 1 + RAIL_TABS.length) % RAIL_TABS.length
+    onTabChange(RAIL_TABS[nextIndex])
+    const tablist = event.currentTarget.closest('[role="tablist"]')
+    tablist?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]?.focus()
+  }
+
   const beginRename = (workflow: WorkflowDocument) => {
     if (readOnly) return
     setRenamingId(workflow.id)
@@ -75,15 +94,18 @@ export function WorkflowSidebar({
 
   return (
     <aside className="sg-workflow-sidebar" aria-label="流程和节点">
-      <div className="sg-workflow-rail-tabs" role="tablist" aria-label="侧栏">
-        {(['flows', 'nodes', 'templates'] as const).map((item) => (
+      <div className="sg-workflow-rail-tabs" role="tablist" aria-label="侧栏" aria-orientation="horizontal">
+        {RAIL_TABS.map((item, index) => (
           <button
             key={item}
+            id={`workflow-rail-tab-${item}`}
             type="button"
             role="tab"
             aria-selected={tab === item}
+            tabIndex={tab === item ? 0 : -1}
             className={`sg-workflow-rail-tabs__item${tab === item ? ' sg-workflow-rail-tabs__item--active' : ''}`}
             onClick={() => onTabChange(item)}
+            onKeyDown={(event) => handleTabKeyDown(event, index)}
           >
             {item === 'flows' ? `流程 ${workflows.length}` : item === 'nodes' ? '节点' : '模板'}
           </button>
@@ -91,7 +113,7 @@ export function WorkflowSidebar({
       </div>
 
       {tab === 'flows' ? (
-        <div className="sg-workflow-rail-panel" role="tabpanel" aria-label="流程列表">
+        <div className="sg-workflow-rail-panel" id="workflow-rail-panel-flows" role="tabpanel" aria-labelledby="workflow-rail-tab-flows">
           <div className="sg-workflow-rail-heading">
             <h2>我的流程</h2>
             <button type="button" className="sg-icon-btn" aria-label="新建空白流程" title="新建空白流程" disabled={readOnly} onClick={onCreateWorkflow}><Plus aria-hidden size={16} /></button>
@@ -135,7 +157,7 @@ export function WorkflowSidebar({
       ) : null}
 
       {tab === 'nodes' ? (
-        <div className="sg-workflow-rail-panel" role="tabpanel" aria-label="节点库">
+        <div className="sg-workflow-rail-panel" id="workflow-rail-panel-nodes" role="tabpanel" aria-labelledby="workflow-rail-tab-nodes">
           <div className="sg-workflow-rail-heading"><h2>节点</h2><span>{readOnly ? '只读模式' : '点击或拖入画布'}</span></div>
           <button type="button" className="sg-workflow-rail-command" onClick={onOpenPalette}><Search aria-hidden size={14} /><span>搜索节点</span><kbd>⌘K</kbd></button>
           <label className="sg-workflow-node-search"><span className="sg-sr-only">筛选节点</span><input className="sg-form-input" value={nodeQuery} onChange={(event) => setNodeQuery(event.target.value)} placeholder="筛选节点，例如：AI / 判断" /></label>
@@ -168,7 +190,7 @@ export function WorkflowSidebar({
       ) : null}
 
       {tab === 'templates' ? (
-        <div className="sg-workflow-rail-panel" role="tabpanel" aria-label="流程模板">
+        <div className="sg-workflow-rail-panel" id="workflow-rail-panel-templates" role="tabpanel" aria-labelledby="workflow-rail-tab-templates">
           <div className="sg-workflow-rail-heading"><h2>从模板开始</h2><span>{WORKFLOW_TEMPLATES.length} 条</span></div>
           <div className="sg-workflow-templates__list">
             <button type="button" className="sg-workflow-template sg-workflow-template--ai" disabled={readOnly} onClick={onOpenGenerate}>

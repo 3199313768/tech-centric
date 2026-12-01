@@ -105,6 +105,22 @@ describe('admin workflow entry', () => {
     expect(minimapSource).toContain('WorkflowMinimap')
   })
 
+  it('keeps selection, save status, deletion and run controls as single sources of truth', () => {
+    expect(componentSource).toContain('selectedNodeIds[selectedNodeIds.length - 1]')
+    expect(componentSource).not.toContain('setSelectedNodeId(')
+    expect(componentSource).toContain('sg-workflow-statusbar')
+    expect(componentSource).toContain('sg-workflow-notice')
+    expect(componentSource).toContain('pendingDeleteWorkflow')
+    expect(componentSource).toContain('<AlertDialog')
+    expect(componentSource).toContain('确认删除流程')
+    expect(canvasSource).toContain('target.closest')
+    expect(nodeSource).not.toContain('onClick={(event) => onSelect')
+    expect(componentSource).toContain('key={`${activeWorkflow.id}')
+
+    const playerSource = readFileSync('src/components/admin/workflows/WorkflowPlayer.tsx', 'utf8')
+    expect(playerSource).toContain('className="sg-btn sg-btn--ghost" onClick={onCancel}>取消运行')
+  })
+
   it('keeps the canvas-first topbar on Oxygen controls', () => {
     expect(componentSource).toContain("from '@oxygen-design/ui'")
     expect(componentSource).toContain('sg-workflow-topbar')

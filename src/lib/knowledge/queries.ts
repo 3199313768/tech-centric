@@ -88,6 +88,22 @@ export async function fetchKnowledgePageData(
   }
 }
 
+
+/** 仪表盘需要的精确条目数；与列表分页解耦，避免把“50 条上限”误当成总数。 */
+export async function fetchKnowledgeRecordCount(userId: string): Promise<{
+  count: number | null
+  error: Error | null
+}> {
+  const supabase = await createClient()
+  const { count, error } = await supabase
+    .from('kb_records')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+
+  if (error) return { count: null, error: new Error(error.message) }
+  return { count: count ?? 0, error: null }
+}
+
 export async function fetchPublicKbRecord(id: string): Promise<KbRecord | null> {
   const supabase = await createClient()
   const { data, error } = await supabase

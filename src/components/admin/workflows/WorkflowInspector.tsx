@@ -101,6 +101,12 @@ function findUnknownTokens(template: string, allowed: Set<string>): string[] {
 }
 
 /** 生成不会冲突的输入字段 ID；ID 会作为 `{{inputs.ID}}` 的引用名。 */
+function clampNumber(value: string, min: number, max: number, fallback: number): number {
+  const parsed = Number(value)
+  if (!Number.isFinite(parsed)) return fallback
+  return Math.min(max, Math.max(min, parsed))
+}
+
 function nextInputId(inputs: WorkflowPort[]): string {
   let index = inputs.length + 1
   while (inputs.some((port) => port.id === `input_${index}`)) index += 1
@@ -253,9 +259,9 @@ export function WorkflowInspector({ node, edge, workflow, readOnly, onUpdateNode
         <div className="sg-workflow-vars"><div className="sg-workflow-inspector__section-title">可用变量</div>{variableHints.length > 0 ? <div className="sg-workflow-vars__list">{variableHints.map((hint) => <button type="button" className="sg-workflow-vars__item" key={hint.token} title={`${hint.label}：${hint.token}`} disabled={readOnly} onClick={() => insertToken(hint.token)}>{hint.token}</button>)}</div> : <p className="sg-workflow-inspector__hint">还没有可引用的变量，先在「流程设置」里添加运行输入。</p>}{unknownTokens.length > 0 ? <p className="sg-workflow-inspector__notice sg-workflow-inspector__notice--muted">未识别变量：{unknownTokens.join('、')}。运行时会报“变量路径不存在”。</p> : null}</div>
         <label className="sg-workflow-field"><span>输出格式</span><select className="sg-form-input" value={aiConfig.responseFormat} disabled={readOnly} onChange={(event) => updateAiConfig({ responseFormat: event.target.value as WorkflowAiConfig['responseFormat'] })}><option value="text">文本</option><option value="json">JSON</option></select></label>
         <label className="sg-workflow-field"><span>输出变量</span><input className="sg-form-input" value={aiConfig.outputVariable} disabled={readOnly} onChange={(event) => updateAiConfig({ outputVariable: event.target.value })} /></label>
-        <label className="sg-workflow-field"><span>温度</span><input className="sg-form-input" type="number" min="0" max="2" step="0.1" value={aiConfig.temperature} disabled={readOnly} onChange={(event) => updateAiConfig({ temperature: Number(event.target.value) })} /></label>
-        <label className="sg-workflow-field"><span>最大重试</span><input className="sg-form-input" type="number" min="0" max="2" step="1" value={aiConfig.maxRetries} disabled={readOnly} onChange={(event) => updateAiConfig({ maxRetries: Number(event.target.value) })} /></label>
-        <label className="sg-workflow-field"><span>超时（毫秒）</span><input className="sg-form-input" type="number" min="5000" max="60000" step="1000" value={aiConfig.timeoutMs} disabled={readOnly} onChange={(event) => updateAiConfig({ timeoutMs: Number(event.target.value) })} /></label>
+        <label className="sg-workflow-field"><span>温度</span><input className="sg-form-input" type="number" min="0" max="2" step="0.1" value={aiConfig.temperature} disabled={readOnly} onChange={(event) => { const next = Number(event.target.value); if (Number.isFinite(next)) updateAiConfig({ temperature: next }) }} onBlur={(event) => updateAiConfig({ temperature: clampNumber(event.target.value, 0, 2, aiConfig.temperature) })} /></label>
+        <label className="sg-workflow-field"><span>最大重试</span><input className="sg-form-input" type="number" min="0" max="2" step="1" value={aiConfig.maxRetries} disabled={readOnly} onChange={(event) => { const next = Number(event.target.value); if (Number.isFinite(next)) updateAiConfig({ maxRetries: next }) }} onBlur={(event) => updateAiConfig({ maxRetries: Math.round(clampNumber(event.target.value, 0, 2, aiConfig.maxRetries)) })} /></label>
+        <label className="sg-workflow-field"><span>超时（毫秒）</span><input className="sg-form-input" type="number" min="5000" max="60000" step="1000" value={aiConfig.timeoutMs} disabled={readOnly} onChange={(event) => { const next = Number(event.target.value); if (Number.isFinite(next)) updateAiConfig({ timeoutMs: next }) }} onBlur={(event) => updateAiConfig({ timeoutMs: Math.round(clampNumber(event.target.value, 5000, 60000, aiConfig.timeoutMs)) })} /></label>
       </div> : null}
       {node.kind !== 'ai' && node.execution.mode === 'configured' ? <p className="sg-workflow-inspector__notice">当前节点的外部执行能力尚未接入。</p> : null}
       {node.kind === 'ai' && node.execution.mode === 'configured' ? <p className="sg-workflow-inspector__notice">AI 请求由服务端统一执行；DeepSeek 不可用时会尝试备用模型。账号元数据中不会保存密钥。</p> : null}

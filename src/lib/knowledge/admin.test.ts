@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isKbRecordType } from './constants'
+import { getKbRecordTypeLabel, isKbRecordType } from './constants'
 import { canStartDelete, filterKnowledgeRecords, parseKnowledgeTags } from './admin'
 import type { KbRecord } from './types'
 
@@ -30,5 +30,12 @@ describe('knowledge admin helpers', () => {
     expect(filterKnowledgeRecords(records, { keyword: 'hooks', type: '', tag: '' })).toHaveLength(1)
     expect(filterKnowledgeRecords(records, { keyword: '', type: 'code', tag: 'backend' })).toEqual([records[1]])
     expect(filterKnowledgeRecords(records, { keyword: '', type: 'text', tag: 'backend' })).toHaveLength(0)
+  })
+
+  it('matches tag words in keyword search and localizes stored type ids', () => {
+    expect(filterKnowledgeRecords(records, { keyword: 'frontend', type: '', tag: '' })).toEqual([records[0]])
+    expect(getKbRecordTypeLabel('text')).toBe('笔记')
+    expect(getKbRecordTypeLabel('code')).toBe('代码')
+    expect(getKbRecordTypeLabel('legacy')).toBe('legacy')
   })
 })

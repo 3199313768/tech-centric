@@ -1,7 +1,7 @@
 'use client'
 
 import { memo } from 'react'
-import { type ResourceItem } from '@/data/resources/initialResources'
+import type { ResourceItem } from '@/lib/resources/types'
 import { ResourceFavicon } from '@/components/spirit/resource/ResourceFavicon'
 import { SearchHighlight } from '@/components/spirit/resource/SearchHighlight'
 import { getResourceAccent, getResourceCategoryLabel } from '@/utils/resourceCategory'

@@ -18,7 +18,7 @@ import rehypeHighlight from 'rehype-highlight'
 import { SpiritListCard } from '@/components/spirit/shell/SpiritListCard'
 import { useToast } from '@/components/spirit/feedback/ToastProvider'
 import { deleteKbRecord } from '@/lib/knowledge/actions'
-import { KB_SIGNED_URL_TTL_SEC } from '@/lib/knowledge/constants'
+import { KB_SIGNED_URL_TTL_SEC, getKbRecordTypeLabel } from '@/lib/knowledge/constants'
 import { EditRecordModal } from '@/components/knowledge/capture/EditRecordModal'
 import { DeleteConfirmBar } from '@/components/spirit/feedback/DeleteConfirmBar'
 import type { KbRecord } from '@/lib/knowledge/types'
@@ -27,13 +27,6 @@ import { scrollRevealClass, useScrollReveal } from '@/utils/useScrollReveal'
 interface RecordCardProps {
   record: KbRecord
   index?: number
-}
-
-const TYPE_LABELS: Record<string, string> = {
-  text: '笔记',
-  code: '代码',
-  image: '图片',
-  file: '附件',
 }
 
 const KB_TYPE_CLASS: Record<string, string> = {
@@ -165,7 +158,7 @@ export function RecordCard({ record, index = 0 }: RecordCardProps) {
           <div className="sg-kb-card-meta">
             <div className="sg-kb-card-type">
               <TypeIcon className="sg-kb-card-type-icon" aria-hidden />
-              <span>{TYPE_LABELS[record.type] || record.type}</span>
+              <span>{getKbRecordTypeLabel(record.type)}</span>
             </div>
             <div className="sg-kb-card-date">
               <Calendar className="sg-kb-card-date-icon" aria-hidden />

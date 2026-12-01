@@ -1,4 +1,4 @@
-import type { ResourceItem } from '@/data/resources/initialResources'
+import type { ResourceItem } from '@/lib/resources/types'
 import { RESOURCE_CANDIDATE_KEY } from '@/lib/resources/constants'
 
 export function loadResourceCandidates(): ResourceItem[] {

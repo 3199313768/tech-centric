@@ -103,7 +103,7 @@ function hasValidCitation(testCase: RagEvaluationCase, observation: RagEvaluatio
 function percentage(values: RagEvaluationSignal[]) {
   const applicable = values.filter((value): value is 0 | 1 => value !== null)
   if (applicable.length === 0) return null
-  return Math.round((applicable.reduce((sum, value) => sum + value, 0) / applicable.length) * 100)
+  return Math.round((applicable.reduce<number>((sum, value) => sum + value, 0) / applicable.length) * 100)
 }
 
 function binary(value: boolean): 0 | 1 {

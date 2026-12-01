@@ -1,15 +1,25 @@
 'use client'
 
-import { FileText, Code2, Image as ImageIcon, Link as LinkIcon } from 'lucide-react'
+import { FileText, Code2, Image as ImageIcon, Link as LinkIcon, type LucideIcon } from 'lucide-react'
+import { KB_RECORD_TYPES, type KbRecordType } from '@/lib/knowledge/constants'
 
-export const RECORD_TYPES = [
-  { id: 'text', icon: FileText, label: '笔记' },
-  { id: 'code', icon: Code2, label: '代码' },
-  { id: 'image', icon: ImageIcon, label: '图片' },
-  { id: 'file', icon: LinkIcon, label: '附件' },
-] as const
+/**
+ * 图标只属于展示层，类型 id/label 统一来自 `KB_RECORD_TYPES`。
+ * 这样新增类型时只需改一处，过滤器和表单下拉会一起更新。
+ */
+const RECORD_TYPE_ICONS: Record<KbRecordType, LucideIcon> = {
+  text: FileText,
+  code: Code2,
+  image: ImageIcon,
+  file: LinkIcon,
+}
 
-export type RecordTypeId = (typeof RECORD_TYPES)[number]['id']
+export const RECORD_TYPES = KB_RECORD_TYPES.map((recordType) => ({
+  ...recordType,
+  icon: RECORD_TYPE_ICONS[recordType.id],
+}))
+
+export type RecordTypeId = KbRecordType
 
 interface RecordTypeTabsProps {
   value: string

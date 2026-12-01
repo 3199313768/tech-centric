@@ -1,4 +1,4 @@
-import type { ResourceItem } from '@/data/resources/initialResources'
+import type { ResourceItem } from '@/lib/resources/types'
 
 export function filterAndSortResources(
   items: ResourceItem[],

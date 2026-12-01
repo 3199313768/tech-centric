@@ -27,6 +27,11 @@ describe('knowledge workbench Oxygen controls', () => {
 
   it('preserves database-backed record types and removes raw admin controls', () => {
     expect(source).toContain('KB_RECORD_TYPES.map')
+    expect(source).toContain('getKbRecordTypeLabel')
+    expect(source).toContain('initialHasMore')
+    expect(source).toContain('KB_RECORDS_PAGE_SIZE')
+    expect(source).toContain('加载更多')
+    expect(source).toContain('useTableRegion')
     expect(source).not.toContain('sg-modal-backdrop')
     expect(source).not.toContain('sg-admin-table')
     expect(source).not.toContain('<select')

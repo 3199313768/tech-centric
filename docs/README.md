@@ -6,6 +6,7 @@
 | [product/](./product/) | [knowledge-prd.md](./product/knowledge-prd.md) | 碎片知识库产品需求（As-is / To-be） |
 | [product/](./product/) | [knowledge-issues.md](./product/knowledge-issues.md) | 知识库问题审查与修复记录 |
 | [product/](./product/) | [project-status.md](./product/project-status.md) | **项目状态与未完成项审查**（全站 backlog） |
+| [product/](./product/) | [2026-12-01-admin-ui-audit.md](./product/2026-12-01-admin-ui-audit.md) | **后台管理 UI/代码巡检收口报告**（修复清单、架构收敛、验证结果、遗留决策） |
 | [product/](./product/) | [ui-creative-optimization-proposal.md](./product/ui-creative-optimization-proposal.md) | **UI 创意优化方案**（已确认） |
 | [product/](./product/) | [product-design-optimization.md](./product/product-design-optimization.md) | **产品设计优化建议**（模块与 IA，**决策已确认** §12） |
 | [product/](./product/) | [phase-a-work-items.md](./product/phase-a-work-items.md) | **Phase A 云效工作项**（信任与转化） |

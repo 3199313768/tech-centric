@@ -4,17 +4,11 @@ import rehypeHighlight from 'rehype-highlight'
 import type { KbRecord } from '@/lib/knowledge/types'
 import type { RelatedKbRecord } from '@/lib/knowledge/relatedRecords'
 import { SITE_ROUTES } from '@/lib/site/routes'
+import { getKbRecordTypeLabel } from '@/lib/knowledge/constants'
 
 interface PublicRecordViewProps {
   record: KbRecord
   relatedRecords?: RelatedKbRecord[]
-}
-
-const TYPE_LABELS: Record<string, string> = {
-  text: '笔记',
-  code: '代码',
-  image: '图片',
-  file: '附件',
 }
 
 export function PublicRecordView({ record, relatedRecords = [] }: PublicRecordViewProps) {
@@ -25,7 +19,7 @@ export function PublicRecordView({ record, relatedRecords = [] }: PublicRecordVi
           ← 返回档案馆
         </Link>
         <p className="sg-kb-public-detail__eyebrow">
-          公开记录 · {TYPE_LABELS[record.type] ?? record.type}
+          公开记录 · {getKbRecordTypeLabel(record.type)}
         </p>
         {record.tags && record.tags.length > 0 ? (
           <div className="sg-card__tags">

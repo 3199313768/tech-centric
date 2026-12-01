@@ -9,6 +9,11 @@ describe('admin data tables', () => {
   it('uses the Oxygen table and renders the existing resource and skill fields', () => {
     expect(source).toContain("from '@oxygen-design/ui'")
     expect(source).toContain('<Table')
+    expect(source).toContain('Pagination')
+    expect(source).toContain('EmptyState')
+    expect(source).toContain('getResourceCategoryLabel')
+    expect(source).toContain('搜索')
+    expect(source).toContain('useTableRegion')
     for (const label of ['名称', '分类', '链接', '点击', '技能', '说明', '平台', '标签']) {
       expect(source).toContain(label)
     }

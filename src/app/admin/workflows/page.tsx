@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { normalizeWorkflowCanvas } from '@/lib/workflows/normalize'
 import { normalizeWorkflowRuns } from '@/lib/workflows/runs'
 import { readWorkflowState } from '@/lib/workflows/stateStore'
+import { getAdminNavLabel } from '@/lib/admin/navigation'
 
 export default async function AdminWorkflowsPage() {
   const { user } = await requireSuperAdmin()
@@ -14,7 +15,7 @@ export default async function AdminWorkflowsPage() {
   if (state.error) {
     return (
       <div className="oxygen-admin-page">
-        <PageHeader title="流程工作台" description="把思考方式画出来，再逐步变成可执行流程。" />
+        <PageHeader title={getAdminNavLabel('/admin/workflows')} description="把思考方式画出来，再逐步变成可执行流程。" />
         <StatusMessage title="流程加载失败" tone="error">{state.error}</StatusMessage>
       </div>
     )

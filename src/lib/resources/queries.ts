@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import type { ResourceItem } from '@/data/resources/initialResources'
+import type { ResourceItem } from '@/lib/resources/types'
 import { deriveResourceCategories, mapResourceRow, type ResourceRow } from '@/lib/resources/mappers'
 
 export interface ResourcesPageData {

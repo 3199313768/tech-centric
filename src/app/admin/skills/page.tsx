@@ -3,6 +3,7 @@ import { Card, CardContent } from '@oxygen-design/ui'
 import { SkillAdminTable } from '@/components/admin/AdminDataTable'
 import { fetchAiSkillsPageData } from '@/lib/skills/queries'
 import { requireSuperAdmin } from '@/lib/auth/requireUser'
+import { getAdminNavLabel } from '@/lib/admin/navigation'
 
 export default async function AdminSkillsPage() {
   const { user } = await requireSuperAdmin()
@@ -11,7 +12,7 @@ export default async function AdminSkillsPage() {
 
   return (
     <div className="oxygen-admin-page">
-      <PageHeader title="技能管理" description="查看当前收录的 AI 技能、平台和标签。" />
+      <PageHeader title={getAdminNavLabel('/admin/skills')} description="查看当前收录的 AI 技能、平台和标签。" />
       {error ? (
         <StatusMessage title="技能暂时无法加载" tone="error">
           {error.message}

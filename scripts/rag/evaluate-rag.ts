@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- 路径别名与 dotenv 必须在 runtime 注册后才能 require 项目模块。 */
 import dotenv from 'dotenv'
 import Module from 'node:module'
 import path from 'node:path'

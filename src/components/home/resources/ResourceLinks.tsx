@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic'
 import { useState, useCallback } from 'react'
-import { type ResourceItem } from '@/data/resources/initialResources'
+import type { ResourceItem } from '@/lib/resources/types'
 import { useBreakpoint } from '@/utils/useBreakpoint'
 import { SpiritSubpageHero } from '@/components/spirit/shell/SpiritSubpageHero'
 import { ResourceToolbar } from '@/components/spirit/resource/ResourceToolbar'

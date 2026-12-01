@@ -1,4 +1,4 @@
-import type { ResourceItem } from '@/data/resources/initialResources'
+import type { ResourceItem } from '@/lib/resources/types'
 import { RESOURCE_DEFAULT_CATEGORIES } from '@/lib/resources/constants'
 
 export interface ResourceRow {

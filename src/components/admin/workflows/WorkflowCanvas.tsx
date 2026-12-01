@@ -9,7 +9,6 @@ import { WorkflowNode as WorkflowNodeCard } from './WorkflowNode'
 
 interface WorkflowCanvasProps {
   workflow: WorkflowDocument
-  selectedNodeId: string | null
   selectedNodeIds: string[]
   selectedEdgeId: string | null
   mode: 'edit' | 'preview' | 'run'
@@ -55,7 +54,6 @@ function clampZoom(value: number): number {
 
 export function WorkflowCanvas({
   workflow,
-  selectedNodeId,
   selectedNodeIds,
   selectedEdgeId,
   mode,
@@ -125,7 +123,10 @@ export function WorkflowCanvas({
   }, [connectionStart])
 
   const handlePanStart = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget) return
+    // 画布内容被 .sg-workflow-canvas__surface 铺满，pointerdown 的 target 通常不是外层容器。
+    // 只排除节点、连线、工具栏和小地图等交互件，其余空白区域都应能拖拽平移。
+    const target = event.target
+    if (target instanceof Element && target.closest('.sg-workflow-node, .sg-workflow-edge, .sg-workflow-canvas__toolbar, .sg-workflow-edge-popover, .sg-workflow-minimap, button, a, input, textarea, select')) return
     pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     event.currentTarget.setPointerCapture(event.pointerId)
     if (pointersRef.current.size >= 2) {
@@ -329,7 +330,7 @@ export function WorkflowCanvas({
             return <path className="sg-workflow-edge__preview" d={`M ${from.x} ${from.y} L ${connectionPoint.x} ${connectionPoint.y}`} aria-hidden />
           })() : null}
         </svg>
-        {workflow.nodes.map((node) => <WorkflowNodeCard key={node.id} node={node} selected={node.id === selectedNodeId || selectedNodeIds.includes(node.id)} readOnly={readOnly} onSelect={onSelectNode} onMove={handleMove} onUpdateTitle={onUpdateNodeTitle} onStartConnection={(nodeId, portId) => { setConnectionStart({ nodeId, portId }); setConnectionPoint(null) }} onCompleteConnection={(nodeId, portId) => { if (connectionStart && connectionStart.nodeId !== nodeId) onUpdateWorkflow(addEdge(workflow, connectionStart, { nodeId, portId })); setConnectionStart(null) }} />)}
+        {workflow.nodes.map((node) => <WorkflowNodeCard key={node.id} node={node} selected={selectedNodeIds.includes(node.id)} readOnly={readOnly} onSelect={onSelectNode} onMove={handleMove} onUpdateTitle={onUpdateNodeTitle} onStartConnection={(nodeId, portId) => { setConnectionStart({ nodeId, portId }); setConnectionPoint(null) }} onCompleteConnection={(nodeId, portId) => { if (connectionStart && connectionStart.nodeId !== nodeId) onUpdateWorkflow(addEdge(workflow, connectionStart, { nodeId, portId })); setConnectionStart(null) }} />)}
       </div>
 
       {selectedEdge && edgePopoverPosition && !readOnly ? (

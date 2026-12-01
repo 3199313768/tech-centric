@@ -224,7 +224,7 @@ export function WorkflowPlayer({ workflow, run, runs, recoverableRuns, onSelectR
           {run.status === 'failed' && canFollowErrorBranch && !isBusy ? <button type="button" className="sg-btn sg-btn--ghost" onClick={onFollowErrorBranch}>走错误分支</button> : null}
           {run.status === 'completed' || run.status === 'failed' || run.status === 'cancelled' ? renderInputs() : null}
           {run.status === 'completed' || run.status === 'failed' || run.status === 'cancelled' ? <button type="button" className="sg-btn sg-btn--ghost" onClick={startRun} disabled={isBusy || Boolean(startBlockReason)}><RotateCcw aria-hidden size={15} />开始新运行</button> : null}
-          {isActive ? <button type="button" className="sg-btn sg-btn--ghost" onClick={onCancel} disabled={isBusy}>取消运行</button> : null}
+          {isActive ? <button type="button" className="sg-btn sg-btn--ghost" onClick={onCancel}>取消运行</button> : null}
           {run.error ? <p className="sg-workflow-player__error" role="alert">{run.error}</p> : null}
         </div>
       )}

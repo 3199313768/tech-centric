@@ -18,7 +18,7 @@ export default defineConfig({
     trace: isHeaded ? 'on' : 'on-first-retry',
     video: isHeaded ? 'on' : 'off',
     viewport: { width: 1280, height: 720 },
-    reducedMotion: 'reduce',
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [
     {

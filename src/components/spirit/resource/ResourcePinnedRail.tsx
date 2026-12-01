@@ -1,6 +1,6 @@
 'use client'
 
-import { type ResourceItem } from '@/data/resources/initialResources'
+import type { ResourceItem } from '@/lib/resources/types'
 import { ResourceFavicon } from '@/components/spirit/resource/ResourceFavicon'
 import {
   getResourceAccent,

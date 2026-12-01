@@ -17,7 +17,7 @@ import {
   isRagChatRateLimited,
   isRagFeedbackRateLimited,
 } from './rateLimit'
-import { readLimitedRequestBody } from '@/app/api/rag/feedback/route'
+import { readLimitedRequestBody } from '@/lib/rag/limitedBody'
 
 const responseId = '11111111-1111-4111-8111-111111111111'
 const sessionId = '22222222-2222-4222-8222-222222222222'

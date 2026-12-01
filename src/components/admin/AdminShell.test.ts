@@ -4,6 +4,7 @@ import { readAllStyles } from '@/lib/styles/readAllStyles'
 
 const source = readFileSync('src/components/admin/AdminShell.tsx', 'utf8')
 const layoutSource = readFileSync('src/app/admin/layout.tsx', 'utf8')
+const navigationSource = readFileSync('src/lib/admin/navigation.ts', 'utf8')
 const styles = readAllStyles()
 
 describe('admin shell navigation', () => {
@@ -16,8 +17,9 @@ describe('admin shell navigation', () => {
       "href: '/admin/workflows'",
       "href: '/admin/settings'",
     ]) {
-      expect(source).toContain(item)
+      expect(navigationSource).toContain(item)
     }
+    expect(source).toContain('ADMIN_NAV_ITEMS')
 
     expect(source).toContain("from '@oxygen-design/patterns'")
     expect(source).toContain("from '@oxygen-design/ui'")
@@ -28,6 +30,10 @@ describe('admin shell navigation', () => {
     expect(source).toContain('admin_nav_order')
     expect(source).toContain('updateUser')
     expect(source).toContain('onDrop')
+    expect(source).toContain('persistNavOrder')
+    expect(source).toContain('Alt+ArrowUp Alt+ArrowDown')
+    expect(source).toContain('data-dragging')
+    expect(source).toContain('data-drag-over')
   })
 
   it('loads Oxygen styles and defines an admin layout adapter', () => {

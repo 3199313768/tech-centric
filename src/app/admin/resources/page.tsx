@@ -3,6 +3,7 @@ import { Card, CardContent } from '@oxygen-design/ui'
 import { ResourceAdminTable } from '@/components/admin/AdminDataTable'
 import { fetchResourcesPageData } from '@/lib/resources/queries'
 import { requireSuperAdmin } from '@/lib/auth/requireUser'
+import { getAdminNavLabel } from '@/lib/admin/navigation'
 
 export default async function AdminResourcesPage() {
   const { user } = await requireSuperAdmin()
@@ -11,7 +12,7 @@ export default async function AdminResourcesPage() {
 
   return (
     <div className="oxygen-admin-page">
-      <PageHeader title="资源管理" description="查看站内收录的资源链接和使用情况。" />
+      <PageHeader title={getAdminNavLabel('/admin/resources')} description="查看站内收录的资源链接和使用情况。" />
       {error ? (
         <StatusMessage title="资源暂时无法加载" tone="error">
           {error.message}

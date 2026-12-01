@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -8,19 +8,25 @@ import { isSiteNavActive, SITE_NAV_SECONDARY } from '@/lib/site/routes'
 
 type MenuCoords = { top: number; left: number }
 
+const subscribeToHydration = () => () => {}
+const getClientHydrationSnapshot = () => true
+const getServerHydrationSnapshot = () => false
+
+/** 替代 `useEffect(() => setMounted(true))`：不触发额外渲染，也不触发 set-state-in-effect。 */
+function useHydrated() {
+  return useSyncExternalStore(subscribeToHydration, getClientHydrationSnapshot, getServerHydrationSnapshot)
+}
+
 export function SiteNavMoreMenu() {
   const pathname = usePathname()
-  const [open, setOpen] = useState(false)
+  const [openPath, setOpenPath] = useState<string | null>(null)
   const [coords, setCoords] = useState<MenuCoords | null>(null)
-  const [mounted, setMounted] = useState(false)
+  const open = openPath === pathname
+  const mounted = useHydrated()
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
 
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) {
@@ -52,10 +58,10 @@ export function SiteNavMoreMenu() {
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node
       if (rootRef.current?.contains(target) || menuRef.current?.contains(target)) return
-      setOpen(false)
+      setOpenPath(null)
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') setOpenPath(null)
     }
 
     document.addEventListener('mousedown', onPointerDown)
@@ -65,10 +71,6 @@ export function SiteNavMoreMenu() {
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [open])
-
-  useEffect(() => {
-    setOpen(false)
-  }, [pathname])
 
   const menu =
     open && coords && mounted
@@ -87,7 +89,7 @@ export function SiteNavMoreMenu() {
                 href={tab.href}
                 role="menuitem"
                 className={`sg-nav-more__item${isSiteNavActive(pathname, tab.href) ? ' sg-nav-more__item--active' : ''}`}
-                onClick={() => setOpen(false)}
+                onClick={() => setOpenPath(null)}
               >
                 {tab.label}
               </Link>
@@ -106,7 +108,7 @@ export function SiteNavMoreMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={menuId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpenPath(open ? null : pathname)}
       >
         更多
       </button>

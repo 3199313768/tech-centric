@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { requireSuperAdmin } from '@/lib/auth/requireUser'
 import { createClient } from '@/lib/supabase/server'
-import type { ResourceItem } from '@/data/resources/initialResources'
+import type { ResourceItem } from '@/lib/resources/types'
 import { mapResourceRow, type ResourceRow } from '@/lib/resources/mappers'
 import { SITE_ROUTES } from '@/lib/site/routes'
 

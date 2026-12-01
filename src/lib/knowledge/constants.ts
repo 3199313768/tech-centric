@@ -15,3 +15,11 @@ export type KbRecordType = (typeof KB_RECORD_TYPES)[number]['id']
 export function isKbRecordType(value: string): value is KbRecordType {
   return KB_RECORD_TYPES.some((recordType) => recordType.id === value)
 }
+
+/**
+ * 数据库存的是英文枚举（text/code/image/file），界面必须显示中文。
+ * 后台表格、首页卡片和公开详情页统一走这里，避免各自维护一份 label 映射。
+ */
+export function getKbRecordTypeLabel(value: string): string {
+  return KB_RECORD_TYPES.find((recordType) => recordType.id === value)?.label ?? value
+}

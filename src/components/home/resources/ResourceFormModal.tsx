@@ -1,7 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import type { ResourceItem } from '@/data/resources/initialResources'
+import type { ResourceItem } from '@/lib/resources/types'
 import { RESOURCE_CATEGORY_LABELS } from '@/utils/resourceCategory'
 
 export interface ResourceFormData {

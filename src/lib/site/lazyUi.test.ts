@@ -11,12 +11,12 @@ describe('site route lazy UI policy', () => {
     const source = readSource('src/app/(site)/loading.tsx')
 
     expect(source).toContain('SitePageFallback')
-    expect(source).toContain('variant="default"')
+    expect(source).toContain('variant="home"')
   })
 
-  it('scopes the garden skeleton to the URL-preserving home route group', () => {
-    const loadingSource = readSource('src/app/(site)/(home)/loading.tsx')
-    const pageSource = readSource('src/app/(site)/(home)/page.tsx')
+  it('scopes the garden skeleton to the home route', () => {
+    const loadingSource = readSource('src/app/(site)/loading.tsx')
+    const pageSource = readSource('src/app/(site)/page.tsx')
 
     expect(loadingSource).toContain('variant="home"')
     expect(pageSource).toContain('SpiritGardenHome')
@@ -29,7 +29,7 @@ describe('site route lazy UI policy', () => {
     expect(source).toContain('sg-garden-grid')
     expect(source).toContain('sg-card--featured')
     expect(source).toContain('sg-card--meter')
-    expect(source).toContain('sg-home-skeleton__profile-meta')
+    expect(source).toContain('sg-home-skeleton__profile')
   })
 
   it('provides the knowledge route with its archive skeleton', () => {
@@ -54,22 +54,22 @@ describe('site route lazy UI policy', () => {
 
     expect(source).toContain('const ProjectModal = dynamic')
     expect(source).toMatch(/\{selectedProject \? \(\s*<ProjectModal/u)
-    expect(source).toMatch(/\{isAddModalOpen \? \(\s*<AddAllProjectModal/u)
+    expect(source).toMatch(/\{canManage && isAddModalOpen \? \(\s*<AddAllProjectModal/u)
   })
 
   it('mounts skill management UI only while active', () => {
     const source = readSource('src/components/home/skills/AiSkills.tsx')
 
     expect(source).toContain('const SkillDeleteConfirm = dynamic')
-    expect(source).toMatch(/\{confirmDeleteId === skill\.id \? \(\s*<SkillDeleteConfirm/u)
-    expect(source).toMatch(/\{isAddModalOpen \? \(\s*<AddSkillModal/u)
+    expect(source).toMatch(/\{canManage && confirmDeleteId === skill\.id \? \(\s*<SkillDeleteConfirm/u)
+    expect(source).toMatch(/\{canManage && isAddModalOpen \? \(\s*<AddSkillModal/u)
   })
 
   it('mounts resource management dialogs only while active', () => {
     const source = readSource('src/components/home/resources/ResourceLinks.tsx')
 
     expect(source).toMatch(/\{confirmConfig\.isOpen \? \(\s*<ResourceConfirmModal/u)
-    expect(source).toMatch(/\{showDiscoveryModal \? \(\s*<ResourceDiscoveryModal/u)
-    expect(source).toMatch(/\{showForm \? \(\s*<ResourceFormModal/u)
+    expect(source).toMatch(/\{canManage && showDiscoveryModal \? \(\s*<ResourceDiscoveryModal/u)
+    expect(source).toMatch(/\{canManage && showForm \? \(\s*<ResourceFormModal/u)
   })
 })

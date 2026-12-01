@@ -1,14 +1,6 @@
-export interface ResourceItem {
-  id: string
-  name: string
-  url: string
-  description?: string
-  category: string // Changed from strict union to string to allow custom categories
-  tags?: string[]
-  createdAt: number
-  isPinned?: boolean
-  clickCount?: number
-}
+import type { ResourceItem } from '@/lib/resources/types'
+
+export type { ResourceItem } from '@/lib/resources/types'
 
 const baseTime = 1735689600000 // 2025-01-01
 

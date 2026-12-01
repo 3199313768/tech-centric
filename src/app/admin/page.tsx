@@ -11,10 +11,11 @@ import {
   Statistic,
   TypographyText,
 } from '@oxygen-design/ui'
-import { fetchKnowledgePageData } from '@/lib/knowledge/queries'
+import { fetchKnowledgePageData, fetchKnowledgeRecordCount } from '@/lib/knowledge/queries'
 import { fetchResourcesPageData } from '@/lib/resources/queries'
 import { fetchAiSkillsPageData } from '@/lib/skills/queries'
 import { requireSuperAdmin } from '@/lib/auth/requireUser'
+import { getKbRecordTypeLabel } from '@/lib/knowledge/constants'
 
 const EMPTY_KNOWLEDGE_PARAMS = { tagsFilter: [] as string[] }
 
@@ -22,10 +23,11 @@ export default async function AdminDashboardPage() {
   const { user } = await requireSuperAdmin()
   if (!user) return null
 
-  const [{ records, recordsError }, resources, skills] = await Promise.all([
+  const [{ records, recordsError }, resources, skills, knowledgeCount] = await Promise.all([
     fetchKnowledgePageData(user.id, EMPTY_KNOWLEDGE_PARAMS),
     fetchResourcesPageData(),
     fetchAiSkillsPageData(),
+    fetchKnowledgeRecordCount(user.id),
   ])
   const recentRecords = records.slice(0, 5)
 
@@ -44,7 +46,12 @@ export default async function AdminDashboardPage() {
       />
 
       <section className="oxygen-admin-stat-grid" aria-label="资产概览">
-        <StatCard href="/admin/knowledge" label="知识记录" value={recordsError ? '-' : records.length} icon={<BookOpen />} />
+        <StatCard
+          href="/admin/knowledge"
+          label="知识记录"
+          value={recordsError || knowledgeCount.error ? '-' : knowledgeCount.count ?? records.length}
+          icon={<BookOpen />}
+        />
         <StatCard href="/admin/resources" label="资源链接" value={resources.error ? '-' : resources.items.length} icon={<Boxes />} />
         <StatCard href="/admin/skills" label="技能条目" value={skills.error ? '-' : skills.skills.length} icon={<Sparkles />} />
       </section>
@@ -67,8 +74,8 @@ export default async function AdminDashboardPage() {
             <ul className="oxygen-admin-record-list">
               {recentRecords.map((record) => (
                 <li key={record.id}>
-                  <Badge variant="secondary">{record.type}</Badge>
-                  <TypographyText>{record.content.slice(0, 100)}</TypographyText>
+                  <Badge variant="secondary">{getKbRecordTypeLabel(record.type)}</Badge>
+                  <TypographyText title={record.content}>{record.content.slice(0, 100)}</TypographyText>
                   <time dateTime={record.created_at}>{new Date(record.created_at).toLocaleDateString('zh-CN')}</time>
                 </li>
               ))}

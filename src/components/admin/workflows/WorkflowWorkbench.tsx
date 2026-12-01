@@ -1,7 +1,17 @@
 'use client'
 
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { Button } from '@oxygen-design/ui'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+} from '@oxygen-design/ui'
 import { Command, Eye, PanelRight, Pencil, Play } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { addNode, duplicateWorkflow, removeEdge, removeNodes, updateEdgeLabel, updateNode } from '@/lib/workflows/graph'
@@ -118,13 +128,20 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
   const [mobileView, setMobileView] = useState<'canvas' | 'rail' | 'inspector'>('canvas')
   const [railTab, setRailTab] = useState<WorkflowRailTab>('flows')
   const [generateOpen, setGenerateOpen] = useState(false)
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([])
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [pendingDeleteWorkflow, setPendingDeleteWorkflow] = useState<WorkflowDocument | null>(null)
   const [saveState, setSaveState] = useState<WorkflowSaveState>({ pending: false, error: null })
   const [runSaveState, setRunSaveState] = useState<WorkflowRunSaveState>({ pending: false, error: null })
   const [executionStatus, setExecutionStatus] = useState<WorkflowAsyncStatus | null>(null)
+
+  // 通知是瞬时的，保存态是持续的；两者分开，避免“已保存”被导入提示长期覆盖。
+  useEffect(() => {
+    if (!notice) return
+    const timeout = window.setTimeout(() => setNotice(null), 8000)
+    return () => window.clearTimeout(timeout)
+  }, [notice])
   const executionControllerRef = useRef<AbortController | null>(null)
   const executionKeyRef = useRef<string | null>(null)
   const saveCoordinator = useMemo(() => createWorkflowSaveCoordinator(async (nextMetadata) => {
@@ -142,6 +159,8 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     executionKeyRef.current = null
   }, [runSaveCoordinator, saveCoordinator])
   const activeWorkflow = useMemo(() => metadata.workflows.find((workflow) => workflow.id === metadata.activeWorkflowId) ?? metadata.workflows[0], [metadata])
+  // 选区只维护一个数组，Inspector 的主节点从数组末尾派生，避免两份选中态不同步。
+  const selectedNodeId = selectedNodeIds[selectedNodeIds.length - 1] ?? null
   const selectedNode = activeWorkflow?.nodes.find((node) => node.id === selectedNodeId) ?? null
   const selectedEdge = activeWorkflow?.edges.find((edge) => edge.id === selectedEdgeId) ?? null
   const issues = useMemo(() => activeWorkflow ? validateWorkflow(activeWorkflow) : [], [activeWorkflow])
@@ -291,7 +310,6 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
       workflows: [...metadataRef.current.workflows, ...imported],
     }
     applyMetadata(nextMetadata)
-    setSelectedNodeId(null)
     setSelectedNodeIds([])
     setSelectedEdgeId(null)
     setSelectedRunId(null)
@@ -397,7 +415,6 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     const next = addNode(activeWorkflow, { kind, subtype, title, position: { x: 80 + activeWorkflow.nodes.length * 28, y: 100 + activeWorkflow.nodes.length * 22 } })
     updateActiveWorkflow(next)
     setSelectedEdgeId(null)
-    setSelectedNodeId(next.nodes[next.nodes.length - 1].id)
     setSelectedNodeIds([next.nodes[next.nodes.length - 1].id])
     setMobileView('canvas')
   }
@@ -413,7 +430,6 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     const workflow = metadataRef.current.workflows.find((item) => item.id === workflowId)
     if (!workflow) return
     updateWithNotice({ type: 'add', workflow: duplicateWorkflow(workflow) }, '已复制流程，可继续编辑。')
-    setSelectedNodeId(null)
     setSelectedNodeIds([])
     setSelectedEdgeId(null)
   }
@@ -422,7 +438,6 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     if (readOnly) return
     const isLast = metadataRef.current.workflows.length <= 1
     updateWithNotice({ type: 'remove', workflowId }, isLast ? '已删除最后一个流程，已新建空白流程。' : '已删除流程，可用「撤销」恢复。')
-    setSelectedNodeId(null)
     setSelectedNodeIds([])
     setSelectedEdgeId(null)
     setSelectedRunId(null)
@@ -438,7 +453,6 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
   const handleDeleteNodes = (nodeIds: string[]) => {
     if (readOnly || !activeWorkflow || nodeIds.length === 0) return
     updateActiveWorkflow(removeNodes(activeWorkflow, nodeIds))
-    setSelectedNodeId(null)
     setSelectedNodeIds([])
     setSelectedEdgeId(null)
     setNotice(nodeIds.length > 1 ? `已删除 ${nodeIds.length} 个节点，可用「撤销」恢复。` : '已删除节点，可用「撤销」恢复。')
@@ -449,7 +463,6 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
   const handleSelectEdge = (edgeId: string | null) => {
     setSelectedEdgeId(edgeId)
     if (edgeId) {
-      setSelectedNodeId(null)
       setSelectedNodeIds([])
     }
   }
@@ -491,7 +504,6 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     if (mode !== 'edit') changeMode('edit')
     if (issue.nodeId) {
       setSelectedEdgeId(null)
-      setSelectedNodeId(issue.nodeId)
       setSelectedNodeIds([issue.nodeId])
       return
     }
@@ -503,7 +515,6 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
   }
 
   const clearSelection = () => {
-    setSelectedNodeId(null)
     setSelectedNodeIds([])
     setSelectedEdgeId(null)
   }
@@ -603,11 +614,14 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
           <span className="sg-workflow-eyebrow">流程工作台</span>
           <div className="sg-workflow-topbar__title-row">
             <h1>{activeWorkflow?.name ?? '未命名流程'}</h1>
-            {saveState.error ? (
-              <button type="button" className="sg-workflow-status sg-workflow-status--error" role="status" onClick={() => saveCoordinator.retry()}>{saveLabel}</button>
-            ) : (
-              <span className="sg-workflow-status" role="status" title={notice ?? saveLabel}>{notice ?? saveLabel}</span>
-            )}
+            <div className="sg-workflow-statusbar">
+              {saveState.error ? (
+                <button type="button" className="sg-workflow-status sg-workflow-status--error" role="status" onClick={() => saveCoordinator.retry()}>{saveLabel}</button>
+              ) : (
+                <span className="sg-workflow-status" role="status" title={saveLabel}>{saveLabel}</span>
+              )}
+              {notice ? <span className="sg-workflow-notice" aria-live="polite" title={notice}>{notice}</span> : null}
+            </div>
           </div>
         </div>
         <div className="sg-workflow-topbar__actions">
@@ -647,7 +661,11 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
           onExportAllWorkflows={handleExportAllWorkflows}
           onRenameWorkflow={handleRename}
           onDuplicateWorkflow={handleDuplicate}
-          onDeleteWorkflow={handleDelete}
+          onDeleteWorkflow={(workflowId) => {
+            if (readOnly) return
+            const target = metadataRef.current.workflows.find((workflow) => workflow.id === workflowId)
+            if (target) setPendingDeleteWorkflow(target)
+          }}
           onAddNode={handleAddNode}
           onOpenPalette={togglePalette}
           onOpenGenerate={() => setGenerateOpen(true)}
@@ -657,7 +675,6 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
           {activeWorkflow?.nodes.length ? (
             <WorkflowCanvas
               workflow={activeWorkflow}
-              selectedNodeId={selectedNodeId}
               selectedNodeIds={selectedNodeIds}
               selectedEdgeId={selectedEdgeId}
               mode={mode}
@@ -666,7 +683,6 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
               onSelectNode={(nodeId, additive) => {
                 setSelectedEdgeId(null)
                 setSelectedNodeIds((current) => additive ? (current.includes(nodeId) ? current.filter((id) => id !== nodeId) : [...current, nodeId]) : [nodeId])
-                setSelectedNodeId(nodeId)
               }}
               onClearSelection={clearSelection}
               onSelectEdge={handleSelectEdge}
@@ -683,15 +699,18 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
               <strong>从一个想法开始</strong>
               <span>从侧栏选择节点，或载入一条完整示例流程。</span>
               <div className="sg-workflow-empty-canvas__actions">
-                <Button type="button" onClick={createWorkflow}>新建空白流程</Button>
-                <Button type="button" variant="secondary" onClick={() => createFromTemplate('content')}>载入示例流程</Button><Button type="button" variant="secondary" onClick={() => setGenerateOpen(true)}>AI 生成</Button>
+                <Button type="button" onClick={createWorkflow} disabled={readOnly}>新建空白流程</Button>
+                <Button type="button" variant="secondary" onClick={() => createFromTemplate('content')} disabled={readOnly}>载入示例流程</Button>
+                <Button type="button" variant="secondary" onClick={() => setGenerateOpen(true)} disabled={readOnly}>AI 生成</Button>
               </div>
+              {readOnly ? <span className="sg-workflow-empty-canvas__hint">切换到「编辑」后可以新建或生成流程。</span> : null}
             </div>
           )}
 
           {mode === 'run' && activeWorkflow ? (
             <div className="sg-workflow-run-drawer" aria-label="运行面板">
               <WorkflowPlayer
+                key={`${activeWorkflow.id}:${activeRun?.id ?? 'new'}:${activeRun?.waiting?.nodeId ?? ''}`}
                 workflow={activeWorkflow}
                 run={activeRun}
                 runs={workflowRuns}
@@ -763,6 +782,32 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
 
       <WorkflowCommandPalette open={paletteOpen} commands={paletteCommands} onClose={() => setPaletteOpen(false)} />
       <WorkflowGenerateDialog open={generateOpen} onClose={() => setGenerateOpen(false)} onGenerated={handleGeneratedWorkflow} />
+
+      <AlertDialog open={pendingDeleteWorkflow !== null} onOpenChange={(open) => { if (!open) setPendingDeleteWorkflow(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除流程？</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDeleteWorkflow
+                ? `「${pendingDeleteWorkflow.name}」包含 ${pendingDeleteWorkflow.nodes.length} 个节点，删除后可用工具栏「撤销」恢复。`
+                : '删除后可用工具栏「撤销」恢复。'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={(event) => {
+                event.preventDefault()
+                if (pendingDeleteWorkflow) handleDelete(pendingDeleteWorkflow.id)
+                setPendingDeleteWorkflow(null)
+              }}
+            >
+              确认删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
