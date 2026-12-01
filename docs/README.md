@@ -46,6 +46,7 @@ src/
 | 目录 | 文档 | 用途 |
 |------|------|------|
 | [engineering/](./engineering/) | [前端代码规范.md](./engineering/前端代码规范.md) | 工程规范 SSOT（Part A/B/C）；被 [AGENTS.md](../AGENTS.md) 与 [.cursor/rules/](../.cursor/rules/) 引用 |
+| [engineering/](./engineering/) | [release-runbook.md](./engineering/release-runbook.md) | **发布与上线 Runbook**：CI 门禁、Deploy Hook 配置、冒烟、回滚、已知缺口 |
 | [engineering/](./engineering/) | [seed-data.md](./engineering/seed-data.md) | 静态种子数据（portfolio/data、content/data）位置与用途 |
 | [engineering/](./engineering/) | [样式Token迁移计划.md](./engineering/样式Token迁移计划.md) | 样式 token 分层与迁移记录 |
 | [product/](./product/) | [knowledge-prd.md](./product/knowledge-prd.md) | 碎片知识库产品需求（As-is / To-be） |
@@ -77,4 +78,5 @@ src/
 - **看未完成项**：读 [product/project-status.md](./product/project-status.md)
 - **改知识库**：读 [product/knowledge-prd.md](./product/knowledge-prd.md) + [product/knowledge-issues.md](./product/knowledge-issues.md)
 - **初始化数据库**：按 [scripts/sql/README.md](../scripts/sql/README.md) 的顺序执行；知识库表结构见 [setup/SupabaseSetup.sql](./setup/SupabaseSetup.sql)
+- **上线 / 回滚**：读 [engineering/release-runbook.md](./engineering/release-runbook.md)
 - **查静态数据**：[engineering/seed-data.md](./engineering/seed-data.md)

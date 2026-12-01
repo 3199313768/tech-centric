@@ -1,7 +1,7 @@
 # 项目状态与未完成项审查
 
-> 审查日期：2026-06-11（UI 创意优化三轮交付）  
-> 最近提交：工作区 — UI 创意优化 Phase 1–3（见 §2.3）  
+> 审查日期：2026-12-01（发布门禁修复与文档口径复核；上一次 2026-06-11）
+> 最近提交：`420bc60` chore(repo): archive SQL patches…（2026-12-01）
 > 仓库：`Tech-Centric`（Next.js 16 + Supabase + SpiritGarden）
 
 对照来源：代码库、`docs/product/` PRD、`docs/superpowers/` 设计与计划、`scripts/README.md`、工程规范 C4。
@@ -20,11 +20,12 @@
 | 移动端导航 | ✅ | ≤1024px 抽屉 + overlay + Esc 关闭；顶栏含「档案馆」 |
 | RAG 样式与移动端 bottom-sheet | ✅ | 角色化触发器 + 气泡 spring；≤640px 贴底抽屉 |
 | 知识库浏览视图 | ✅ | 列表 / 网格切换（桌面）；记录类型场景化 |
-| RAG × 知识库索引闭环 | ❌ P0 | RLS 与索引策略矛盾（§3.1） |
-| 自动化测试 | ❌ | 无 unit / e2e |
+| 知识库 → RAG 索引 | ✅ 代码已修 | service_role 读库 + 仅收录 `is_public`；线上需跑 `pnpm rag:index` 确认 |
+| 自动化测试 | ✅ 单测 / ⚠️ E2E | 64 个测试文件、387 个用例；E2E 5 个 spec 仅本地手动 |
+| CI 与发布门禁 | ✅ | 2026-12-01 修复 pnpm 版本冲突；quality 全绿才触发 Vercel Deploy Hook |
 | 独立联系聊天气泡页 | ❌ | 归档设计未落地（§7） |
 
-**本地门禁**（2026-06-11）：`pnpm lint`、`pnpm typecheck`、`pnpm build` 均已通过。
+**本地门禁**（2026-12-01）：`pnpm check:tokens`、`pnpm lint`、`pnpm typecheck`、`pnpm test:unit`（387 通过）、`pnpm build` 均已通过。
 
 ---
 
@@ -40,7 +41,7 @@
 | `src/utils/useBreakpoint.ts` | SSR 首屏默认值、监听收敛 |
 | `docs/product/project-status.md` | 首版状态文档 |
 
-### 2.3 工作区待提交（产品设计优化 Phase A–D）
+### 2.2 产品设计优化 Phase A–D（已提交）
 
 | Phase | 范围 | 内容 |
 |-------|------|------|
@@ -51,7 +52,7 @@
 
 详见 [phase-a-work-items.md](./phase-a-work-items.md) … [phase-d-work-items.md](./phase-d-work-items.md)。
 
-### 2.4 工作区待提交（UI 创意优化 Phase 1–3）
+### 2.3 UI 创意优化 Phase 1–3（已提交）
 
 | Phase | 范围 | 内容 |
 |-------|------|------|
@@ -59,7 +60,7 @@
 | **2** | 场景化 | 子页 Hero 动画、列表 exhibit / 墨水条 / 叶片 tag / 书架透视、知识库类型视觉、`useScrollReveal`、`SpiritEmptyState` |
 | **3** | 深度创意 | 动态度量仪（`homeStats`）、知识库列表/网格切换、Contact 打字指示器 + 气泡 spring、Hero 季节 overlay |
 
-关键新增文件：`SpiritAtmosphereShell.tsx`、`featured.ts`、`homeStats.ts`、`useScrollReveal.ts`、`SpiritEmptyState.tsx`、`HerbEntry.tsx`、`TypingIndicator.tsx`
+关键新增文件（重构前路径，现归入 `src/features/*`）：`SpiritAtmosphereShell.tsx`、`featured.ts`、`homeStats.ts`、`useScrollReveal.ts`、`SpiritEmptyState.tsx`、`HerbEntry.tsx`、`TypingIndicator.tsx`
 
 设计文档：[ui-creative-optimization-proposal.md](./ui-creative-optimization-proposal.md) · [spec](../superpowers/specs/2026-06-11-ui-creative-optimization-design.md) · [plan](../superpowers/plans/2026-06-11-ui-creative-optimization.md)
 
@@ -67,31 +68,21 @@
 
 ## 3. 功能与架构缺口（建议优先处理）
 
-### 3.1 RAG 无法索引知识库记录（P0）
+### 3.1 ~~RAG 无法索引知识库记录（P0）~~（已解决，2026-12-01 复核）
 
-`indexer.ts` 用 **anon** 客户端读 `kb_records`；`SupabaseSetup.sql` RLS 为 `auth.uid() = user_id`，匿名不可读。索引时会 warn 并跳过：
+原问题：索引脚本用 **anon** 客户端读 `kb_records`，而 RLS 只允许 `auth.uid() = user_id`，匿名读不到，索引时 warn 后跳过。
 
-```text
-Skipping kb_records ingestion because no public records are readable
-```
+现状：`rag/indexer.ts` 改用 `SUPABASE_SERVICE_ROLE_KEY`（`rag/indexer.ts:51`）绕开 RLS，并在应用层用 `.eq('is_public', true)` 只收录公开记录；`kb_records.is_public` 由 `patch-phase-a-kb-is-public.sql` 提供，访客侧匿名读公开行。
 
-**影响**：助手仅能回答静态种子 + `all_projects`（`is_public=true`），**不能**引用 `/knowledge` 录入内容。
-
-**待决策方案**：
-
-1. `kb_records` 增加 `is_public` + RLS 允许匿名读公开行；索引只收录公开项。
-2. 索引脚本用 `SUPABASE_SERVICE_ROLE_KEY` 读库（应用层过滤公开字段）。
-3. 放弃知识库进 RAG（与公开助手目标冲突）。
-
-详见 `docs/superpowers/specs/2026-06-09-public-rag-assistant-design.md` §Open Questions。
+**剩余动作（运维）**：生产环境执行 `pnpm rag:check` → `pnpm rag:index`，确认知识库条目进入索引。
 
 ### 3.2 `projects` 表未纳入 RAG（P1）
 
-`indexer.ts` 显式跳过 `projects`，直至表有公开可见性字段。当前仅索引 `all_projects.is_public = true`。
+索引只读 `all_projects` 且 `is_public = true`；`projects` 表没有公开可见性字段，未纳入（见 `src/features/ai-assistant/rag/indexer.ts`）。
 
 ### 3.3 知识库变更后不自动 reindex（P1）
 
-`lib/knowledge/actions.ts` 仅 `revalidatePath('/knowledge')`，不触发 `rag:index` 或 `/api/rag/reindex`。
+`src/features/content/knowledge/actions.ts` 仅 `revalidatePath('/knowledge')`，不触发 `rag:index` 或 `/api/rag/reindex`。
 
 ### 3.4 ~~浮动助手仅首页~~（已解决）
 
@@ -106,9 +97,11 @@ Skipping kb_records ingestion because no public records are readable
 
 执行顺序见 `scripts/README.md`。
 
-### 3.6 RAG 环境变量（运维）
+### 3.6 环境变量与发布门禁（运维）
 
-必需：`OPENAI_API_KEY`、`DEEPSEEK_API_KEY`、`NEXT_PUBLIC_SUPABASE_*`、`SUPABASE_SERVICE_ROLE_KEY`、`RAG_REINDEX_SECRET`。国内可能需要 `HTTPS_PROXY`。索引前：`pnpm rag:check` → `pnpm rag:index`。
+**应用环境变量**：`OPENAI_API_KEY`、`DEEPSEEK_API_KEY`、`NEXT_PUBLIC_SUPABASE_*`、`SUPABASE_SERVICE_ROLE_KEY`、`RAG_REINDEX_SECRET`、`NEXT_PUBLIC_SITE_URL`。国内本地可能需要 `HTTPS_PROXY`（Vercel 上不要配）。索引前：`pnpm rag:check` → `pnpm rag:index`。
+
+**发布门禁**（2026-12-01 建立）：CI 的 `quality` 全绿后才会调用 Vercel Deploy Hook；`vercel.json` 已关闭 `main` 自动部署。**待人工完成**：Vercel 创建 Deploy Hook → 写入仓库 secret `VERCEL_DEPLOY_HOOK_URL`，否则 main 不会自动上线。步骤见 [release-runbook.md](../engineering/release-runbook.md)。
 
 ---
 
@@ -133,9 +126,10 @@ Skipping kb_records ingestion because no public records are readable
 
 | 项 | 位置 | 说明 |
 |----|------|------|
-| 社交链接占位 | `src/data/site/personal.ts` | GitHub / LinkedIn / Twitter 仍为 `yourusername` |
-| 知识库入口 | `SITE_NAV_TABS` | 含「庭院」「档案馆」「园主」 |
+| 社交链接 | `src/features/portfolio/data/personal.ts` | 已替换为真实 GitHub + 邮箱，无占位 |
+| 知识库入口 | `SITE_NAV_TABS`（`src/features/portfolio/site/routes.ts`） | 含「庭院」「档案馆」「园主」 |
 | 匿名写 RLS | `patch-projects-rls-write.sql` | 个人站临时；生产慎用 |
+| 线上可见性 | `src/middleware.ts` | ⚠️ 全站（含 `robots.txt` / `sitemap.xml`）重定向 `/login`，需决定公开还是私有（见 runbook §7） |
 
 ---
 
@@ -143,10 +137,11 @@ Skipping kb_records ingestion because no public records are readable
 
 | 项 | 说明 |
 |----|------|
-| 自动化测试 | 无 test 脚本、无 `*.test.*` |
+| 自动化测试 | ✅ `pnpm test:unit`：64 个文件 / 387 用例；E2E 5 个 spec 仅本地手动（需真实账号） |
 | 代码风格债 | C4：历史组件引号/分号混用 |
 | `KbRecord` 宽类型 | `[key: string]: unknown` |
-| CI | `.github/workflows/ci.yml`：lint + typecheck + build |
+| CI | `.github/workflows/ci.yml`：check:tokens + lint + typecheck + test:unit + build；`quality` 全绿才部署 |
+| 部署 | Vercel 生产 <https://tech-centric.vercel.app>；门禁见 [release-runbook.md](../engineering/release-runbook.md) |
 | Superpowers plans | checkbox `- [ ]` 为过程痕迹，以本文件与代码为准 |
 
 ---
@@ -155,7 +150,7 @@ Skipping kb_records ingestion because no public records are readable
 
 [contact-chat-redesign.md](../archive/contact-chat-redesign.md) 规划独立 `ContactChat` 全页气泡联系（打字动画、微信二维码等）。
 
-**现状**：无 `ContactChat` 组件；联系能力在浮动助手 Contact Mode（`lib/rag/contactFlow.ts` + `components/rag/contact/*`）。独立联系 Tab / 全屏页需重新立项。
+**现状**：无 `ContactChat` 组件；联系能力在浮动助手 Contact Mode（`src/features/ai-assistant/rag/contactFlow.ts` + `src/features/ai-assistant/components/rag/contact/*`）。独立联系 Tab / 全屏页需重新立项。
 
 ---
 
@@ -171,13 +166,13 @@ Skipping kb_records ingestion because no public records are readable
 
 ## 9. 建议执行顺序
 
-1. **提交 UI 创意优化 Phase 1–3**（§2.2）并合入 main。
-2. **决策 §3.1**（知识库 ↔ RAG 数据策略）——阻塞「助手懂知识库」。
-3. **Supabase 执行推荐 SQL** + `pnpm rag:check` + `pnpm rag:index`。
-4. **替换 `personal.ts` 社交占位链接**。
-5. PRD P2：代码语言字段、`next/image`。
-6. 知识库变更后自动 reindex（§3.3）。
-7. 中长期：测试体系、OCR / 沙盒等 P3。
+1. **配置发布门禁**（5 分钟，一次性）：Vercel 建 Deploy Hook → 仓库 secret `VERCEL_DEPLOY_HOOK_URL`。未配置前 main 不会自动上线（见 [release-runbook.md](../engineering/release-runbook.md) §2）。
+2. **决定线上可见性**：全站登录是保持私有，还是放行公开页面与 `robots.txt` / `sitemap.xml`（§5、runbook §7）。
+3. **Supabase 执行推荐 SQL** + `pnpm rag:check` + `pnpm rag:index`，验证知识库条目已进索引。
+4. PRD P2：代码语言字段、`next/image`。
+5. 知识库变更后自动 reindex（§3.3）。
+6. E2E 接入 CI（测试账号 secrets + 先跑 `core-paths.spec.ts`）。
+7. 中长期：OCR / 沙盒等 P3。
 
 ---
 
@@ -185,6 +180,7 @@ Skipping kb_records ingestion because no public records are readable
 
 | 文档 | 用途 |
 |------|------|
+| [release-runbook.md](../engineering/release-runbook.md) | **发布与上线**：CI 门禁、Deploy Hook、冒烟、回滚 |
 | [knowledge-prd.md](./knowledge-prd.md) | 知识库 As-is / To-be |
 | [knowledge-issues.md](./knowledge-issues.md) | 知识库问题与修复 |
 | [knowledge-walkthrough.md](../delivery/knowledge-walkthrough.md) | MVP 交付说明 |

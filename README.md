@@ -76,7 +76,11 @@ src/shared/styles/components.css         # 组件与页面样式
 
 ## 部署
 
-支持 Vercel 一键部署。
+生产地址：<https://tech-centric.vercel.app>（Vercel 项目 `tech-centric`）。
+
+上线走「CI 通过才部署」：push `main` → GitHub Actions `quality`（token / lint / typecheck / 单测 / build）→ 全绿后由 `deploy` job 调用 Vercel Deploy Hook。[vercel.json](vercel.json) 已关闭 `main` 的自动部署，避免 CI 红了也上线。
+
+一次性配置（Deploy Hook + 仓库 secret）、数据库/RAG 人工步骤、冒烟清单与回滚方式见 [docs/engineering/release-runbook.md](docs/engineering/release-runbook.md)。
 
 ## 流程工作台
 

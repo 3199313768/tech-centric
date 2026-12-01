@@ -1,19 +1,29 @@
 name: CI
 
+# 门禁即上线闸门：quality 全绿才会触发 deploy，部署链路见 docs/engineering/release-runbook.md
 on:
   push:
     branches: [main, master]
   pull_request:
 
+# 同一分支只保留最新一次运行；新 push 会取消旧运行，避免旧提交的部署任务继续执行
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
+      # 不写 version：pnpm 版本统一由 package.json 的 packageManager 决定。
+      # 两处同时声明会让 pnpm/action-setup 直接报 "Multiple versions of pnpm specified" 并失败。
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - uses: actions/setup-node@v4
         with:
@@ -32,8 +42,30 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Unit tests
+        run: pnpm test:unit
+
       - name: Build
         run: pnpm build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+
+  deploy:
+    # 只有 main 的 push 且质量门禁通过才上线；PR、失败、取消都不会走到这里
+    needs: quality
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger Vercel deploy hook
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          # 未配置 secret 时只提示、不失败：仓库克隆后 CI 仍可独立跑通。
+          # 配置方法见 docs/engineering/release-runbook.md「一次性配置」。
+          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "::notice::未配置 VERCEL_DEPLOY_HOOK_URL，跳过部署触发"
+            exit 0
+          fi
+          curl -fsS -X POST "$VERCEL_DEPLOY_HOOK_URL" -o /dev/null -w 'deploy hook: HTTP %{http_code}\n'
