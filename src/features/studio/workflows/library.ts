@@ -117,7 +117,7 @@ function createRequirementReviewWorkflow(): WorkflowDocument {
       kind: 'ai',
       subtype: 'analysis',
       title: 'AI 拆解需求',
-      description: '提炼目标、验收标准和风险，作为评审依据。',
+      description: '提炼目标、验收标准与风险。',
       color: 'blue',
       position: { x: 250, y: 170 },
       ai: {
@@ -132,7 +132,7 @@ function createRequirementReviewWorkflow(): WorkflowDocument {
       kind: 'control',
       subtype: 'decision',
       title: '评审结论',
-      description: '通过就直接确认收口；打回则让 AI 给出修改建议。',
+      description: '通过则收口；打回则给修改建议。',
       color: 'slate',
       position: { x: 250, y: 340 },
       config: { outputVariable: 'review_decision' },
@@ -142,7 +142,7 @@ function createRequirementReviewWorkflow(): WorkflowDocument {
       kind: 'human',
       subtype: 'approval',
       title: '确认通过',
-      description: '确认需求可以进入排期。',
+      description: '确认需求可进入排期。',
       color: 'gold',
       position: { x: 60, y: 510 },
       config: { outputVariable: 'review_approval' },
@@ -152,7 +152,7 @@ function createRequirementReviewWorkflow(): WorkflowDocument {
       kind: 'ai',
       subtype: 'generate',
       title: 'AI 生成修改建议',
-      description: '按评审分析给出可以直接执行的修改建议。',
+      description: '输出可执行的修改建议。',
       color: 'green',
       position: { x: 440, y: 510 },
       ai: {
@@ -162,7 +162,7 @@ function createRequirementReviewWorkflow(): WorkflowDocument {
         temperature: 0.4,
       },
     }),
-    makeNode({ id: 'req-end', kind: 'control', subtype: 'end', title: '结束', description: '评审收口，输出结论或修改建议。', color: 'slate', position: { x: 250, y: 680 } }),
+    makeNode({ id: 'req-end', kind: 'control', subtype: 'end', title: '结束', description: '输出评审结论或修改建议。', color: 'slate', position: { x: 250, y: 680 } }),
   ]
   return buildWorkflow({
     name: '需求评审',
@@ -191,7 +191,7 @@ function createIncidentReviewWorkflow(): WorkflowDocument {
       kind: 'ai',
       subtype: 'analysis',
       title: 'AI 梳理根因假设',
-      description: '先还原事实时间线，再给出按可能性排序的根因假设。',
+      description: '还原时间线，给出根因假设。',
       color: 'blue',
       position: { x: 250, y: 170 },
       ai: {
@@ -206,7 +206,7 @@ function createIncidentReviewWorkflow(): WorkflowDocument {
       kind: 'control',
       subtype: 'decision',
       title: '根因是否成立？',
-      description: '成立就生成改进项；不成立则先结束，补充证据后重跑。',
+      description: '成立则生成改进项，否则先结束。',
       color: 'slate',
       position: { x: 250, y: 340 },
       config: { outputVariable: 'root_cause_decision' },
@@ -216,7 +216,7 @@ function createIncidentReviewWorkflow(): WorkflowDocument {
       kind: 'ai',
       subtype: 'generate',
       title: 'AI 生成改进项',
-      description: '把根因转成带负责人角色和验收标准的改进项。',
+      description: '把根因转成可验收的改进项。',
       color: 'green',
       position: { x: 60, y: 510 },
       ai: {
@@ -226,7 +226,7 @@ function createIncidentReviewWorkflow(): WorkflowDocument {
         temperature: 0.4,
       },
     }),
-    makeNode({ id: 'inc-end', kind: 'control', subtype: 'end', title: '结束', description: '复盘收口，输出根因判断或改进项。', color: 'slate', position: { x: 250, y: 680 } }),
+    makeNode({ id: 'inc-end', kind: 'control', subtype: 'end', title: '结束', description: '输出根因判断或改进项。', color: 'slate', position: { x: 250, y: 680 } }),
   ]
   return buildWorkflow({
     name: '故障复盘',
@@ -254,7 +254,7 @@ function createWeeklyReportWorkflow(): WorkflowDocument {
       kind: 'ai',
       subtype: 'generate',
       title: 'AI 汇总周报',
-      description: '把零散记录整理成结构清晰、可直接发送的周报。',
+      description: '把零散记录整理成清晰周报。',
       color: 'blue',
       position: { x: 250, y: 170 },
       ai: {
@@ -269,12 +269,12 @@ function createWeeklyReportWorkflow(): WorkflowDocument {
       kind: 'human',
       subtype: 'approval',
       title: '确认周报',
-      description: '确认内容可以发送给团队。',
+      description: '确认内容可发送给团队。',
       color: 'gold',
       position: { x: 250, y: 340 },
       config: { outputVariable: 'weekly_approval' },
     }),
-    makeNode({ id: 'week-end', kind: 'control', subtype: 'end', title: '结束', description: '周报收口，可以复制发送。', color: 'slate', position: { x: 250, y: 510 } }),
+    makeNode({ id: 'week-end', kind: 'control', subtype: 'end', title: '结束', description: '周报完成，可复制发送。', color: 'slate', position: { x: 250, y: 510 } }),
   ]
   return buildWorkflow({
     name: '周报生成',

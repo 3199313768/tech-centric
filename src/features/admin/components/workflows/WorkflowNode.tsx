@@ -8,6 +8,8 @@ interface WorkflowNodeProps {
   node: WorkflowNodeData
   selected: boolean
   readOnly: boolean
+  /** `${nodeId}:${portId}` 集合；用于弱化尚未连线的端口，减少画布上的零散小圆点。 */
+  connectedPortKeys: ReadonlySet<string>
   onSelect: (nodeId: string, additive: boolean) => void
   onMove: (nodeId: string, delta: { x: number; y: number }) => void
   onUpdateTitle: (nodeId: string, title: string) => void
@@ -17,7 +19,7 @@ interface WorkflowNodeProps {
 
 const KIND_LABELS = WORKFLOW_NODE_KIND_SHORT_LABELS
 
-export function WorkflowNode({ node, selected, readOnly, onSelect, onMove, onUpdateTitle, onStartConnection, onCompleteConnection }: WorkflowNodeProps) {
+export function WorkflowNode({ node, selected, readOnly, connectedPortKeys, onSelect, onMove, onUpdateTitle, onStartConnection, onCompleteConnection }: WorkflowNodeProps) {
   const [editing, setEditing] = useState(false)
   const [draftTitle, setDraftTitle] = useState(node.title)
   const dragRef = useRef<{ pointerId: number; x: number; y: number } | null>(null)
@@ -52,18 +54,21 @@ export function WorkflowNode({ node, selected, readOnly, onSelect, onMove, onUpd
     }
   }
 
-  const renderAnchor = (port: WorkflowPort, side: 'input' | 'output') => (
-    <button
-      key={`${side}-${port.id}`}
-      type="button"
-      className={`sg-workflow-node__anchor sg-workflow-node__anchor--${side}`}
-      aria-label={`连接${side === 'input' ? '输入' : '输出'}：${port.name}`}
-      title={port.name}
-      disabled={readOnly}
-      onPointerDown={(event) => { event.stopPropagation(); if (side === 'output') onStartConnection(node.id, port.id) }}
-      onPointerUp={(event) => { event.stopPropagation(); if (side === 'input') onCompleteConnection(node.id, port.id) }}
-    />
-  )
+  const renderAnchor = (port: WorkflowPort, side: 'input' | 'output') => {
+    const connected = connectedPortKeys.has(`${node.id}:${port.id}`)
+    return (
+      <button
+        key={`${side}-${port.id}`}
+        type="button"
+        className={`sg-workflow-node__anchor sg-workflow-node__anchor--${side}${connected ? '' : ' sg-workflow-node__anchor--idle'}`}
+        aria-label={`连接${side === 'input' ? '输入' : '输出'}：${port.name}`}
+        title={port.name}
+        disabled={readOnly}
+        onPointerDown={(event) => { event.stopPropagation(); if (side === 'output') onStartConnection(node.id, port.id) }}
+        onPointerUp={(event) => { event.stopPropagation(); if (side === 'input') onCompleteConnection(node.id, port.id) }}
+      />
+    )
+  }
 
   const color = node.color
   return (

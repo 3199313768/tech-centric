@@ -40,13 +40,13 @@ export function createStarterWorkflow(options: { id?: string; name?: string } = 
       name: '主题',
       dataType: 'text',
       required: true,
-      description: '这次想写什么？例如：如何给团队建立代码评审习惯。',
+      description: '例如：如何建立代码评审习惯。',
     },
     {
       id: 'tone',
       name: '语气',
       dataType: 'text',
-      description: '可选。例如：克制、口语、带一点幽默。留空则使用清晰的技术写作语气。',
+      description: '例如：克制、口语、略幽默。',
     },
   ]
 
@@ -56,7 +56,7 @@ export function createStarterWorkflow(options: { id?: string; name?: string } = 
     subtype: 'start',
     position: { x: 250, y: 10 },
     title: '开始',
-    description: '读取本次运行输入的主题与语气，进入 AI 拆解。',
+    description: '读取主题与语气，进入 AI 拆解。',
     color: 'slate',
     config: {},
     inputs: [],
@@ -70,7 +70,7 @@ export function createStarterWorkflow(options: { id?: string; name?: string } = 
     subtype: 'analysis',
     position: { x: 250, y: 170 },
     title: 'AI 拆解主题',
-    description: '提炼核心观点、可选角度和建议结构，作为下一步判断的依据。',
+    description: '提炼观点、角度与结构，供下一步判断。',
     color: 'blue',
     config: {
       ai: {
@@ -106,7 +106,7 @@ export function createStarterWorkflow(options: { id?: string; name?: string } = 
     subtype: 'decision',
     position: { x: 250, y: 340 },
     title: '方向是否满意？',
-    description: '看完 AI 拆解后选择：满意就直接人工确认发布，不满意就让 AI 按分析结果改写。',
+    description: '满意发布，否则 AI 改写。',
     color: 'slate',
     config: { outputVariable: 'direction' },
     inputs: [inputPort],
@@ -123,7 +123,7 @@ export function createStarterWorkflow(options: { id?: string; name?: string } = 
     subtype: 'approval',
     position: { x: 60, y: 510 },
     title: '人工确认发布',
-    description: '确认方向和内容都可以发布，流程在这里收口。',
+    description: '确认方向和内容可以发布。',
     color: 'gold',
     config: { outputVariable: 'approval' },
     inputs: [inputPort],
@@ -137,7 +137,7 @@ export function createStarterWorkflow(options: { id?: string; name?: string } = 
     subtype: 'generate',
     position: { x: 440, y: 510 },
     title: 'AI 改写初稿',
-    description: '结合主题、语气和 AI 分析，生成一段可以直接发布的短文案。',
+    description: '按分析结果生成可直接发布的短文案。',
     color: 'green',
     config: {
       ai: {
@@ -172,7 +172,7 @@ export function createStarterWorkflow(options: { id?: string; name?: string } = 
     subtype: 'end',
     position: { x: 250, y: 680 },
     title: '结束',
-    description: '流程收口：产出已确认，可以复制发布。',
+    description: '产出确认，可复制发布。',
     color: 'slate',
     config: {},
     inputs: [inputPort],

@@ -241,6 +241,16 @@ export function WorkflowCanvas({
   const nodesById = useMemo(() => new Map(workflow.nodes.map((node) => [node.id, node])), [workflow.nodes])
   const getNode = (nodeId: string) => nodesById.get(nodeId)
 
+  // 记录已连线的端口；未连线端口在节点上弱化显示，避免成对的小圆点像异常图标。
+  const connectedPortKeys = useMemo(() => {
+    const keys = new Set<string>()
+    for (const edge of workflow.edges) {
+      keys.add(`${edge.source.nodeId}:${edge.source.portId}`)
+      keys.add(`${edge.target.nodeId}:${edge.target.portId}`)
+    }
+    return keys
+  }, [workflow.edges])
+
   const selectedEdge = selectedEdgeId ? workflow.edges.find((edge) => edge.id === selectedEdgeId) ?? null : null
   const edgeSource = selectedEdge ? getNode(selectedEdge.source.nodeId) ?? null : null
   const edgeTarget = selectedEdge ? getNode(selectedEdge.target.nodeId) ?? null : null
@@ -300,18 +310,6 @@ export function WorkflowCanvas({
               >
                 <path className="sg-workflow-edge__hit" d={geometry.path} onClick={() => { if (!readOnly) onSelectEdge(edge.id) }} />
                 <path className="sg-workflow-edge__line" d={geometry.path} aria-hidden />
-                {edge.condition?.label ? (
-                  <foreignObject
-                    className="sg-workflow-edge__label-wrap"
-                    x={geometry.labelX - 75}
-                    y={geometry.labelY - 12}
-                    width={150}
-                    height={24}
-                    aria-hidden
-                  >
-                    <div className="sg-workflow-edge__label-pill"><span>{edge.condition.label}</span></div>
-                  </foreignObject>
-                ) : null}
               </g>
             )
           })}
@@ -322,12 +320,34 @@ export function WorkflowCanvas({
             return <path className="sg-workflow-edge__preview" d={`M ${from.x} ${from.y} L ${connectionPoint.x} ${connectionPoint.y}`} aria-hidden />
           })() : null}
         </svg>
-        {workflow.nodes.map((node) => <WorkflowNodeCard key={node.id} node={node} selected={selectedNodeIds.includes(node.id)} readOnly={readOnly} onSelect={onSelectNode} onMove={handleMove} onUpdateTitle={onUpdateNodeTitle} onStartConnection={(nodeId, portId) => { setConnectionStart({ nodeId, portId }); setConnectionPoint(null) }} onCompleteConnection={(nodeId, portId) => { if (connectionStart && connectionStart.nodeId !== nodeId) onUpdateWorkflow(addEdge(workflow, connectionStart, { nodeId, portId })); setConnectionStart(null) }} />)}
+        {workflow.nodes.map((node) => <WorkflowNodeCard key={node.id} node={node} selected={selectedNodeIds.includes(node.id)} readOnly={readOnly} connectedPortKeys={connectedPortKeys} onSelect={onSelectNode} onMove={handleMove} onUpdateTitle={onUpdateNodeTitle} onStartConnection={(nodeId, portId) => { setConnectionStart({ nodeId, portId }); setConnectionPoint(null) }} onCompleteConnection={(nodeId, portId) => { if (connectionStart && connectionStart.nodeId !== nodeId) onUpdateWorkflow(addEdge(workflow, connectionStart, { nodeId, portId })); setConnectionStart(null) }} />)}
+
+        {/* 标签独立于连线 SVG 渲染，避免被节点卡片裁切或压在卡片下面。 */}
+        <svg className="sg-workflow-edge-label-layer" width={CANVAS_WIDTH} height={CANVAS_HEIGHT} aria-hidden>
+          {workflow.edges.map((edge) => {
+            const geometry = edgeGeometry(edge, nodesById)
+            if (!geometry || !edge.condition?.label) return null
+            const selected = edge.id === selectedEdgeId
+            return (
+              <g key={edge.id} className={`sg-workflow-edge${selected ? ' sg-workflow-edge--selected' : ''}${edge.source.portId === 'error' ? ' sg-workflow-edge--error' : ''}`}>
+                <foreignObject
+                  className="sg-workflow-edge__label-wrap"
+                  x={geometry.labelX - 75}
+                  y={geometry.labelY - 10}
+                  width={150}
+                  height={20}
+                >
+                  <div className="sg-workflow-edge__label-pill"><span>{edge.condition.label}</span></div>
+                </foreignObject>
+              </g>
+            )
+          })}
+        </svg>
       </div>
 
       {selectedEdge && edgePopoverPosition && !readOnly ? (
         <div className="sg-workflow-edge-popover" style={{ left: edgePopoverPosition.left, top: edgePopoverPosition.top }} onPointerDown={(event) => event.stopPropagation()}>
-          <button type="button" className="sg-icon-btn sg-workflow-edge-popover__delete" aria-label="删除连线" title="删除连线" onClick={() => onDeleteEdge(selectedEdge.id)}><Trash2 aria-hidden size={14} /></button>
+          <button type="button" className="sg-icon-btn sg-workflow-edge-popover__delete" aria-label="删除连线" title="删除连线" onClick={() => onDeleteEdge(selectedEdge.id)}><Trash2 aria-hidden size={13} /><span>删除</span></button>
         </div>
       ) : null}
 

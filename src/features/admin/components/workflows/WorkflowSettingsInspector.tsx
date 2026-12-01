@@ -96,7 +96,7 @@ export function WorkflowSettingsInspector({ workflow, readOnly, health, focusReq
       {health}
       <div className="sg-workflow-inspector__heading"><div><span className="sg-workflow-eyebrow">流程设置</span><h2>{workflow.name}</h2></div><span className="sg-workflow-kind">{workflow.nodes.length} 节点</span></div>
       <label className="sg-workflow-field"><span>流程名称</span><input className="sg-form-input" value={workflow.name} disabled={readOnly} onChange={(event) => onUpdateWorkflow({ name: event.target.value })} /></label>
-      <label className="sg-workflow-field"><span>流程说明</span><textarea className="sg-form-textarea" rows={3} value={workflow.description} disabled={readOnly} onChange={(event) => onUpdateWorkflow({ description: event.target.value })} /></label>
+      <label className="sg-workflow-field"><span>流程说明</span><textarea className="sg-form-textarea" rows={2} value={workflow.description} disabled={readOnly} onChange={(event) => onUpdateWorkflow({ description: event.target.value })} /></label>
       <label className={`sg-workflow-field${entryHighlighted ? ' sg-workflow-field--focus' : ''}`}>
         <span>入口节点</span>
         <select
@@ -120,10 +120,10 @@ export function WorkflowSettingsInspector({ workflow, readOnly, health, focusReq
           const copied = copiedId === port.id
           return (
             <div className="sg-workflow-settings__row" key={port.id}>
-              <input className="sg-form-input" aria-label={`输入名称：${port.id}`} value={port.name} disabled={readOnly} onChange={(event) => updateInput(port.id, { name: event.target.value })} />
-              <div className="sg-workflow-settings__row-controls">
+              <div className="sg-workflow-settings__row-head">
+                <input className="sg-form-input" aria-label={`输入名称：${port.id}`} value={port.name} disabled={readOnly} onChange={(event) => updateInput(port.id, { name: event.target.value })} />
                 <select
-                  className="sg-form-input"
+                  className="sg-form-input sg-workflow-settings__type"
                   aria-label={`输入类型：${port.name}`}
                   value={port.dataType}
                   disabled={readOnly}
@@ -134,21 +134,21 @@ export function WorkflowSettingsInspector({ workflow, readOnly, health, focusReq
                 >
                   {WORKFLOW_PORT_DATA_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
                 </select>
-                <label className="sg-workflow-settings__check"><input type="checkbox" checked={Boolean(port.required)} disabled={readOnly} onChange={(event) => updateInput(port.id, { required: event.target.checked })} />必填</label>
                 <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`删除输入：${port.name}`} title="删除输入" disabled={readOnly} onClick={() => removeInput(port.id)}><Trash2 aria-hidden size={13} /></button>
               </div>
-              <div className="sg-workflow-settings__token">
-                <code title={token}>{token}</code>
+              <div className="sg-workflow-settings__row-controls">
+                <label className="sg-workflow-settings__check"><input type="checkbox" checked={Boolean(port.required)} disabled={readOnly} onChange={(event) => updateInput(port.id, { required: event.target.checked })} />必填</label>
                 <button
                   type="button"
                   className="sg-workflow-settings__copy"
                   data-copied={copied ? 'true' : undefined}
                   aria-label={`复制占位符：${token}`}
-                  title={`复制 ${token}`}
+                  title={`点击复制 ${token}`}
                   onClick={() => { void copyToken(port.id, token) }}
                 >
+                  <code>{token}</code>
                   {copied ? <Check aria-hidden size={12} /> : <Copy aria-hidden size={12} />}
-                  <span aria-live="polite">{copied ? '已复制' : '复制'}</span>
+                  <span className="sg-sr-only" aria-live="polite">{copied ? '已复制' : ''}</span>
                 </button>
               </div>
             </div>

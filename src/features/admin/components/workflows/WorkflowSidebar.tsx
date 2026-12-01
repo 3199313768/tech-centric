@@ -153,21 +153,23 @@ export function WorkflowSidebar({
                 ) : (
                   <button type="button" className="sg-workflow-list__select" title={workflow.name} onClick={() => onSelectWorkflow(workflow.id)} aria-current={activeWorkflowId === workflow.id ? 'page' : undefined}>{workflow.name}</button>
                 )}
-                <span className="sg-workflow-list__actions">
-                  <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`重命名流程：${workflow.name}`} title="重命名流程（Enter 确认 / Esc 取消）" disabled={readOnly} onClick={() => beginRename(workflow)}><Pencil aria-hidden size={12} /></button>
-                  <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`复制流程：${workflow.name}`} title="复制流程" disabled={readOnly} onClick={() => onDuplicateWorkflow(workflow.id)}><Copy aria-hidden size={13} /></button>
-                  <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`删除流程：${workflow.name}`} title="删除流程" disabled={readOnly} onClick={() => onDeleteWorkflow(workflow.id)}><Trash2 aria-hidden size={13} /></button>
-                </span>
+                {renamingId === workflow.id ? null : (
+                  <span className="sg-workflow-list__actions">
+                    <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`重命名流程：${workflow.name}`} title="重命名流程（Enter 确认 / Esc 取消）" disabled={readOnly} onClick={() => beginRename(workflow)}><Pencil aria-hidden size={12} /></button>
+                    <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`复制流程：${workflow.name}`} title="复制流程" disabled={readOnly} onClick={() => onDuplicateWorkflow(workflow.id)}><Copy aria-hidden size={13} /></button>
+                    <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`删除流程：${workflow.name}`} title="删除流程" disabled={readOnly} onClick={() => onDeleteWorkflow(workflow.id)}><Trash2 aria-hidden size={13} /></button>
+                  </span>
+                )}
               </div>
             ))}
           </div>
 
-          <div className="sg-workflow-rail-section">
+          <div className="sg-workflow-rail-section sg-workflow-rail-section--transfer">
             <h3>导入 / 导出</h3>
             <div className="sg-workflow-transfer">
-              <button type="button" className="sg-btn sg-btn--ghost" onClick={onExportWorkflow} disabled={!activeWorkflowId}>导出当前流程</button>
-              <button type="button" className="sg-btn sg-btn--ghost" onClick={onExportAllWorkflows} disabled={workflows.length === 0}>导出全部流程</button>
-              <button type="button" className="sg-btn sg-btn--ghost" onClick={() => fileInputRef.current?.click()} disabled={readOnly}>导入流程 JSON</button>
+              <button type="button" className="sg-btn sg-btn--ghost" title="导出当前流程" aria-label="导出当前流程" onClick={onExportWorkflow} disabled={!activeWorkflowId}>导出当前</button>
+              <button type="button" className="sg-btn sg-btn--ghost" title="导出全部流程" aria-label="导出全部流程" onClick={onExportAllWorkflows} disabled={workflows.length === 0}>导出全部</button>
+              <button type="button" className="sg-btn sg-btn--ghost" title="导入流程 JSON" aria-label="导入流程 JSON" onClick={() => fileInputRef.current?.click()} disabled={readOnly}>导入 JSON</button>
               <input
                 ref={fileInputRef}
                 type="file"
