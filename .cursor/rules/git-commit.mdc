@@ -1,0 +1,25 @@
+---
+description: 提交说明使用中文 Conventional Commits，并由 commitlint 拦截
+alwaysApply: true
+---
+
+# Git 提交
+
+用户要求提交时，说明必须能通过 `pnpm exec commitlint`。禁止自行加 `--no-verify`。
+
+格式：`type(scope): 中文标题`
+
+- `type`：`feat` `fix` `docs` `chore` `refactor` `test` `ci` `style` `perf` `build` `revert`
+- `scope`：可选；有则全小写英文，如 `feat(workflows): ...`
+- 标题和正文用中文，写清为什么改
+- 标题不超过 100 字符，结尾不加句号
+- 正文与标题之间空一行
+
+```text
+# ❌ BAD
+feat(workflows): guide blank drafts
+修复登录
+
+# ✅ GOOD
+fix(auth): 打断个人资料页的重定向循环
+```

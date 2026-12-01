@@ -91,6 +91,10 @@ import { createClient } from '@/shared/supabase/client'  // Client
 - 改旧文件：仅修正触达区域
 - 历史偏离：[Part C4 已知偏离项](docs/engineering/前端代码规范.md#c4-已知偏离项历史债)
 
+## 提交
+
+说明格式为 `type(scope): 中文标题`，须通过 `commitlint`（`.husky/commit-msg`）。类型与可选范围保持英文，标题和正文用中文，标题 ≤ 100 字符。细则见 `.cursor/rules/git-commit.mdc`。
+
 ## 本地验证
 
 ```bash
