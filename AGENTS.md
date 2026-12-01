@@ -13,33 +13,38 @@
 | 类别 | 选型 |
 |------|------|
 | 框架 | Next.js 16 App Router、React 19 |
-| 样式 | Tailwind CSS 4 + SpiritGarden（`sg-*` + 角色 token；样式拆在 `src/app/styles/`） |
+| 样式 | Tailwind CSS 4 + SpiritGarden（`sg-*` + 角色 token；样式拆在 `src/shared/styles/`） |
 | 主题 | next-themes（class 策略） |
 | 数据 | Supabase（`@supabase/ssr`） |
-| 编译 | React Compiler 已开启 |
+| 编译 | React Compiler 已开启；dev/build 走 Turbopack |
 | 路径别名 | `@/*` → `src/*` |
 
 ## 目录约定
 
 ```
-src/app/                    → 路由（见 src/app/README.md）
-src/app/(site)/             → /、/projects、/skills、/vibe、/resources
+src/app/                    → 路由（只做装配；URL 契约见 docs/README.md）
+src/app/(site)/             → /、/projects、/skills、/vibe、/resources…
 src/app/(knowledge)/        → /knowledge
+src/app/(auth)/             → /login、/forgot-password、/reset-password、/auth/callback
 src/app/api/resources/      → 资源页 AI 辅助 API
-src/app/api/rag/            → RAG chat / reindex
-src/components/home/        → `(site)` 页面 UI（见 components/home/README.md）
-src/components/knowledge/ → 知识库 UI（见 components/knowledge/README.md）
-src/components/rag/       → AI 助手 UI（见 components/rag/README.md）
-src/components/spirit/    → 设计系统（见 components/spirit/README.md）
-src/lib/knowledge/        → types.ts、queries.ts
-src/lib/rag/              → RAG 逻辑 + contactFlow.ts
-src/lib/supabase/         → server / client
-src/data/                 → 静态种子（见 data/README.md：site/、resources/）
-src/utils/                → 纯函数 + hooks
+src/app/api/rag/            → RAG chat / feedback / reindex
+src/features/portfolio/     → 首页 UI、站点壳、projects/showcase/site、seed 数据、stats、skills
+src/features/content/       → 知识库/资源/草本集 UI + 查询
+src/features/ai-assistant/  → RAG UI + rag/deepseek/openai
+src/features/studio/        → 工作流 + 工作台
+src/features/admin/         → 后台 UI + navigation
+src/features/auth/          → 登录 UI + 角色/会话
+src/shared/supabase/        → server / client / admin / middleware
+src/shared/hooks/           → React Hooks
+src/shared/utils/           → 纯函数
+src/shared/ui/spirit/       → SpiritGarden 设计系统
+src/shared/styles/          → globals.css + tokens/keyframes/base/components
 ```
 
 - 导入统一 `@/`；非 UI 逻辑不进 `components/`
-- 页面逻辑 → `lib/<domain>/`，不在 `page.tsx` 堆 200+ 行
+- 页面逻辑 → `features/<domain>/`，不在 `page.tsx` 堆 200+ 行
+- 依赖方向：`features → shared` 单向；`shared/` 不反向 import `features/`
+- 静态种子数据位置见 [docs/engineering/seed-data.md](docs/engineering/seed-data.md)
 
 ## 必须遵守（10 条红线）
 
@@ -47,7 +52,7 @@ src/utils/                → 纯函数 + hooks
 2. **类型安全**：禁止 `any`、无说明 `@ts-ignore`
 3. **Server 优先**：默认 Server Component；hooks/浏览器 API 才 `'use client'`
 4. **禁止 alert**：error state + `sg-*-error` 或 fallback
-5. **Supabase 分端**：Server → `@/lib/supabase/server`，Client → `client`
+5. **Supabase 分端**：Server → `@/shared/supabase/server`，Client → `client`
 6. **处理 error**：`{ data, error }` 必须分支处理
 7. **样式 token**：优先 `sg-*`；颜色/边框/圆角/间距用角色 `var(--sg-*)`；禁止 `--color-*` 与组件 hex（3D/SVG 白名单）
 8. **分页列表**：禁止无 UI 的 `.limit(N)`
@@ -63,8 +68,8 @@ src/utils/                → 纯函数 + hooks
 <div className="spirit-garden-content sg-subpage sg-subpage--archive">
 
 // Supabase
-import { createClient } from '@/lib/supabase/server'  // Server
-import { createClient } from '@/lib/supabase/client'   // Client
+import { createClient } from '@/shared/supabase/server'  // Server
+import { createClient } from '@/shared/supabase/client'  // Client
 
 // 命名：KbRecord（不用 I 前缀）
 ```
@@ -89,7 +94,7 @@ import { createClient } from '@/lib/supabase/client'   // Client
 ## 本地验证
 
 ```bash
-pnpm check:tokens && pnpm lint && pnpm typecheck && pnpm build
+pnpm check:tokens && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build
 ```
 
 ## 完整规范

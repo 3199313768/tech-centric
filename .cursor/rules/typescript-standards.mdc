@@ -8,7 +8,7 @@ alwaysApply: false
 
 - Props：`ComponentNameProps`；领域类型 `PascalCase`，**无 `I` 前缀**
 - 常量 `UPPER_SNAKE_CASE`；函数/变量 `camelCase`
-- 复用类型放 `src/lib/<domain>/types.ts`
+- 复用类型放 `src/features/<domain>/**/types.ts`
 - 异步函数显式返回类型；`catch (e: unknown)` + 类型收窄
 
 ```typescript

@@ -6,7 +6,7 @@ alwaysApply: false
 
 # API Routes
 
-- 业务逻辑放 `src/lib/`，route 只做校验、编排、响应
+- 业务逻辑放 `src/features/<domain>/` 或 `src/shared/`，route 只做校验、编排、响应
 - 输入限长、rate limit；不记录/回显密钥
 - 错误返回 `NextResponse.json({ error: '...' }, { status: 4xx })`
 - 密钥仅用服务端 env，不进 `NEXT_PUBLIC_*`

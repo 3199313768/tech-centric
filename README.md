@@ -19,31 +19,33 @@ pnpm dev
 
 访问 [http://localhost:3000](http://localhost:3000)。
 
+> `dev` / `build` 使用 Turbopack（Next.js 16 默认）。构建阶段 `next/font` 会在线拉取 Google Fonts；若网络抖动导致 `Module not found: .../font/google/font`，重跑 `pnpm build` 即可（不是代码问题）。
+
 
 ## 项目结构
 
 ```
 src/
-├── app/
-│   ├── (site)/           # 首页与子页（/、/projects、/skills…）
-│   ├── (knowledge)/      # 知识库 /knowledge
-│   └── api/
-│       ├── resources/    # 资源页 AI 辅助
-│       └── rag/          # 公开助手
-├── components/
-│   ├── home/             # (site) 页面 UI（shell / landing / projects…）
-│   ├── knowledge/        # 知识库 UI（shell / browse / capture…）
-│   ├── rag/              # AI 助手 UI（shell / chat / contact）
-│   └── spirit/           # 设计系统（theme / feedback / shell / resource）
-├── lib/
-│   ├── knowledge/        # 知识库 types、queries
-│   ├── rag/              # RAG 逻辑
-│   ├── site/             # 站点路由常量
-│   └── supabase/
-├── data/                 # 静态种子（site/、resources/，见 data/README.md）
-└── utils/                # 工具函数与 hooks
-docs/                     # 文档（索引见 docs/README.md）
-scripts/                  # 维护脚本与 Supabase SQL（见 scripts/README.md）
+├── app/                    # 路由层：页面装配 + Route Handler
+│   ├── (site)/             # /、/projects、/skills…
+│   ├── (knowledge)/        # /knowledge
+│   ├── (auth)/             # /login、/forgot-password、/reset-password、/auth/callback
+│   └── api/                # resources / rag / admin
+├── features/               # 业务域（UI + 领域逻辑 + 静态数据）
+│   ├── portfolio/          # 首页、站点壳、projects/showcase/site、seed 数据、stats、skills
+│   ├── content/            # 知识库、资源、草本集
+│   ├── ai-assistant/       # RAG、DeepSeek/OpenAI
+│   ├── studio/             # 工作流、工作台
+│   ├── admin/              # 后台管理
+│   └── auth/               # 登录、角色、会话
+└── shared/                 # 跨域共享
+    ├── supabase/           # server / client / admin / middleware
+    ├── hooks/              # React Hooks
+    ├── utils/              # 纯函数
+    ├── styles/             # globals.css + tokens/keyframes/base/components
+    └── ui/spirit/          # SpiritGarden 设计系统
+docs/                       # 文档（索引见 docs/README.md）
+scripts/                    # 维护脚本与 Supabase SQL（见 scripts/README.md）
 ```
 
 ## 前端代码规范
@@ -56,17 +58,18 @@ scripts/                  # 维护脚本与 Supabase SQL（见 scripts/README.md
 pnpm check:tokens
 pnpm lint
 pnpm typecheck
+pnpm test:unit
 pnpm build
 ```
 
 ### 样式结构
 
 ```text
-src/app/globals.css            # 入口：@import + @theme
-src/app/styles/tokens.css      # 原始色板 + 语义角色 + 间距/圆角/阴影
-src/app/styles/keyframes.css   # 全站 @keyframes
-src/app/styles/base.css        # 重置、滚动条、文本选择、页面纹理
-src/app/styles/components.css  # 组件与页面样式
+src/shared/styles/globals.css            # 入口：@import + @theme
+src/shared/styles/tokens.css             # 原始色板 + 语义角色 + 间距/圆角/阴影
+src/shared/styles/keyframes.css          # 全站 @keyframes
+src/shared/styles/base.css               # 重置、滚动条、文本选择、页面纹理
+src/shared/styles/components.css         # 组件与页面样式
 ```
 
 新代码只用角色变量（`--sg-surface-*`、`--sg-text-*`、`--sg-accent-*` 等），不要新增 `--color-*` 或组件 hex。`pnpm check:tokens` 已接入 CI。
@@ -173,4 +176,4 @@ pnpm run rag:check   # 先验证 embedding 中转
 pnpm run rag:index
 ```
 
-索引来源包括 `src/data/*` 静态资料、Supabase `projects` / `all_projects` 项目数据，以及 `kb_records` 中的文本和代码记录。
+索引来源包括 `src/features/*/data/*` 静态资料（portfolio/data、content/data）、Supabase `projects` / `all_projects` 项目数据，以及 `kb_records` 中的文本和代码记录。

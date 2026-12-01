@@ -45,3 +45,9 @@ next-env.d.ts
 
 # git worktrees
 .worktrees/
+
+# local scratch output
+/tmp/
+/test-results/
+/playwright-report/
+/.pnpm-store/

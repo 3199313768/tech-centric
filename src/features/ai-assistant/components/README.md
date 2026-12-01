@@ -8,4 +8,4 @@
 | [chat/](./chat/) | `ChatPanel`、`MessageBubble`、`SuggestedQuestions`、`SourceList` | 问答对话与引用来源 |
 | [contact/](./contact/) | `ContactActions`、`ContactSummary` | 联系模式气泡内 UI |
 
-API：`/api/rag/chat`、`/api/rag/reindex`（见 [app/api/rag/](../../../../app/api/rag/)）。
+API：`/api/rag/chat`、`/api/rag/reindex`（见 [app/api/rag/](../../../app/api/rag/)）。

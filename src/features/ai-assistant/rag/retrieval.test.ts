@@ -116,7 +116,7 @@ describe('retrieveRagCandidates', () => {
 
 describe('hybrid retrieval SQL patch', () => {
   const sql = readFileSync(
-    join(process.cwd(), 'scripts/sql/patch-rag-hybrid-search-feedback.sql'),
+    join(process.cwd(), 'scripts/sql/archive/patch-rag-hybrid-search-feedback.sql'),
     'utf8',
   ).toLowerCase()
 
