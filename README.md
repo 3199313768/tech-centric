@@ -84,6 +84,8 @@ src/shared/styles/components.css         # 组件与页面样式
 
 一次性配置（Deploy Hook + 仓库 secret）、数据库/RAG 人工步骤、冒烟清单与回滚方式见 [docs/engineering/release-runbook.md](docs/engineering/release-runbook.md)。
 
+**访问范围**：庭院内容页（`/`、`/about`、`/projects`、`/skills`、`/vibe`、`/resources`、`/showcase`、`/search`、`/changelog`、`/stats`）、`robots.txt` / `sitemap.xml` 与公开 RAG 助手对访客开放；`/knowledge`（档案馆）、`/studio`（工作台）、`/admin`（后台）仍需登录。公开路径清单见 [src/features/auth/publicPaths.ts](src/features/auth/publicPaths.ts)。
+
 ## 流程工作台
 
 入口：`/admin/workflows`（仅 `super_admin`）。流程画布与运行记录持久化在 Supabase `workflow_user_state` 表，首次初始化执行 `scripts/sql/setup-workflow-user-state.sql`。

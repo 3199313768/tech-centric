@@ -15,13 +15,14 @@ const COMPACT_NAV_MAX = 1024
 
 interface NavigationProps {
   transparent?: boolean
-  role: SiteRole
+  role: SiteRole | null
   email: string
 }
 
 export function Navigation({ transparent = false, role, email }: NavigationProps) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
+  const isGuest = role === null
   const tabs = getMainNavTabsForRole(role)
 
   useEffect(() => {
@@ -85,7 +86,7 @@ export function Navigation({ transparent = false, role, email }: NavigationProps
             <Search size={18} aria-hidden />
           </Link>
           <ThemeToggle />
-          <NavUserMenu email={email} />
+          <NavUserMenu email={email} isGuest={isGuest} />
         </div>
 
         <div className="sg-nav-actions sg-nav-actions--compact sg-nav-compact-only">
@@ -147,7 +148,7 @@ export function Navigation({ transparent = false, role, email }: NavigationProps
           ))}
           <div className="sg-nav-drawer-divider" aria-hidden />
           <div className="sg-nav-drawer-user">
-            <NavUserMenu email={email} />
+            <NavUserMenu email={email} isGuest={isGuest} />
           </div>
         </div>
       </div>

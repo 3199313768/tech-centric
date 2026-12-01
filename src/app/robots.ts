@@ -11,7 +11,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/studio', '/api/'],
+      // 档案馆、工作台、后台仍是登录后可见，不进入搜索引擎索引
+      disallow: ['/admin', '/knowledge', '/studio', '/api/'],
     },
     sitemap: `${baseUrl}/sitemap.xml`,
   }

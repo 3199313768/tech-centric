@@ -23,6 +23,7 @@
 | 知识库 → RAG 索引 | ✅ 代码已修 | service_role 读库 + 仅收录 `is_public`；线上需跑 `pnpm rag:index` 确认 |
 | 自动化测试 | ✅ 单测 / ⚠️ E2E | 64 个测试文件、387 个用例；E2E 5 个 spec 仅本地手动 |
 | CI 与发布门禁 | ✅ | 2026-12-01 修复 pnpm 版本冲突；quality 全绿才触发 Vercel Deploy Hook |
+| 访客公开访问 | ✅ | 庭院内容页 + 公开 RAG 免登录；档案馆 / 工作台 / 后台仍需登录（`src/features/auth/publicPaths.ts`） |
 | 独立联系聊天气泡页 | ❌ | 归档设计未落地（§7） |
 
 **本地门禁**（2026-12-01）：`pnpm check:tokens`、`pnpm lint`、`pnpm typecheck`、`pnpm test:unit`（387 通过）、`pnpm build` 均已通过。
@@ -129,7 +130,7 @@
 | 社交链接 | `src/features/portfolio/data/personal.ts` | 已替换为真实 GitHub + 邮箱，无占位 |
 | 知识库入口 | `SITE_NAV_TABS`（`src/features/portfolio/site/routes.ts`） | 含「庭院」「档案馆」「园主」 |
 | 匿名写 RLS | `patch-projects-rls-write.sql` | 个人站临时；生产慎用 |
-| 线上可见性 | `src/middleware.ts` | ⚠️ 全站（含 `robots.txt` / `sitemap.xml`）重定向 `/login`，需决定公开还是私有（见 runbook §7） |
+| 线上可见性 | `src/features/auth/publicPaths.ts` | ✅ 2026-12-01 改为公开站点：庭院内容页与 SEO 文件放行，档案馆 / 工作台 / 后台保持私有 |
 
 ---
 

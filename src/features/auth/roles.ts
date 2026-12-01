@@ -11,7 +11,7 @@ export function isSiteRole(value: string | null | undefined): value is SiteRole 
   return value === SITE_ROLE.super_admin || value === SITE_ROLE.user
 }
 
-export function getMainNavTabsForRole(role: SiteRole) {
+export function getMainNavTabsForRole(role: SiteRole | null) {
   if (role === SITE_ROLE.super_admin) return [...SITE_NAV_TABS]
   return SITE_NAV_TABS.filter((tab) => tab.href !== SITE_ROUTES.knowledge)
 }

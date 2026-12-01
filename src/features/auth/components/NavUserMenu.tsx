@@ -1,15 +1,38 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/shared/supabase/client'
+
+interface NavUserMenuProps {
+  email: string
+  /** 访客（未登录）只显示「登录」入口，不渲染登出逻辑 */
+  isGuest?: boolean
+}
 
 function truncateEmail(email: string, max = 20): string {
   if (email.length <= max) return email
   return `${email.slice(0, max - 3)}…`
 }
 
-export function NavUserMenu({ email }: { email: string }) {
+/**
+ * 访客与登录用户分成两个组件：hooks 只在登录态组件里调用，
+ * 避免同一组件因 isGuest 变化导致 hooks 顺序不一致。
+ */
+export function NavUserMenu({ email, isGuest = false }: NavUserMenuProps) {
+  if (isGuest) {
+    return (
+      <Link href="/login" className="sg-btn sg-btn--ghost">
+        登录
+      </Link>
+    )
+  }
+
+  return <SignOutMenu email={email} />
+}
+
+function SignOutMenu({ email }: { email: string }) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)

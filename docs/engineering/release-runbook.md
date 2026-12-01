@@ -74,8 +74,10 @@ git push origin main
 
 ## 5. 发布后冒烟清单
 
-- [ ] `https://tech-centric.vercel.app/login` 返回 200 且能登录
-- [ ] 登录后打开首页、`/knowledge`、`/admin/workflows` 无报错
+- [ ] 未登录（无痕窗口）打开 `https://tech-centric.vercel.app/`，首页正常渲染、顶栏显示「登录」而非「登出」
+- [ ] 未登录打开 `/projects`、`/about`，数据与联系方式正常
+- [ ] 未登录打开 `/knowledge`、`/admin`，仍被重定向到 `/login`
+- [ ] 登录后打开 `/knowledge`、`/admin/workflows` 无报错
 - [ ] 右下角 RAG 助手问一句，能返回答案与来源
 - [ ] Vercel → Deployments：最新一条来源是 Deploy Hook，状态 Ready
 - [ ] 本次若含 SQL 变更：确认补丁已执行（未部署时的回退行为见 [project-status.md](../product/project-status.md) §3.5）
@@ -91,9 +93,7 @@ git push origin main
 ## 7. 已知缺口（下一阶段）
 
 1. **E2E 未进 CI**：`e2e/` 有 5 个 spec，依赖真实 Supabase 账号与种子数据；建议单独 job + 测试账号 secrets，优先跑 `core-paths.spec.ts`。
-2. **线上可见性未决**：`src/middleware.ts` 把全站（含 `/robots.txt`、`/sitemap.xml`）重定向到 `/login`。
-   - 若要公开个人站：放行 `/`、`/about`、`/projects`、`/knowledge` 公开详情与 `robots.txt` / `sitemap.xml`；
-   - 若有意私有：把 `src/app/robots.ts` 改为 `disallow: '/'`，避免搜索引擎收录登录页。
+2. **访客可见范围已定义为公开**（2026-12-01）：庭院内容页、`robots.txt` / `sitemap.xml`、公开 RAG 助手无需登录；`/knowledge`、`/studio`、`/admin` 保持登录可见。清单在 `src/features/auth/publicPaths.ts`，新增公开页面必须同步登记，否则访客会被重定向。档案馆公开记录详情仍为登录可见，sitemap 已不再收录。
 3. **无 staging 环境**：预览部署受 Vercel Authentication 保护，人工验收需登录。
 4. **无监控 / 告警**：目前只能靠 Vercel 部署状态与人工冒烟发现故障。
 5. **部署 Hook 触发的是 main 最新提交**：并发 push 时以最新提交为准；CI 的 `concurrency` 已取消旧运行。

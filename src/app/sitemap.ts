@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { createClient } from '@/shared/supabase/server'
-import { SITE_ROUTES, projectRoute, vibeRoute, knowledgePublicRoute } from '@/features/portfolio/site/routes'
+import { SITE_ROUTES, projectRoute, vibeRoute } from '@/features/portfolio/site/routes'
 
 function getBaseUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
@@ -16,7 +16,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}${SITE_ROUTES.skills}`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${baseUrl}${SITE_ROUTES.vibe}`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}${SITE_ROUTES.resources}`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
-    { url: `${baseUrl}${SITE_ROUTES.knowledge}`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}${SITE_ROUTES.about}`, lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
     { url: `${baseUrl}${SITE_ROUTES.showcase}`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 },
     { url: `${baseUrl}${SITE_ROUTES.search}`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
@@ -27,10 +26,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const supabase = await createClient()
 
-    const [projects, vibes, kb] = await Promise.all([
+    const [projects, vibes] = await Promise.all([
       supabase.from('all_projects').select('slug, created_at').eq('is_public', true),
       supabase.from('vibe_coding').select('slug, id, created_at').eq('is_public', true),
-      supabase.from('kb_records').select('id, updated_at').eq('is_public', true),
     ])
 
     const projectRoutes: MetadataRoute.Sitemap = (projects.data ?? [])
@@ -49,14 +47,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }))
 
-    const kbRoutes: MetadataRoute.Sitemap = (kb.data ?? []).map((row) => ({
-      url: `${baseUrl}${knowledgePublicRoute(row.id)}`,
-      lastModified: row.updated_at ? new Date(row.updated_at) : now,
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    }))
-
-    return [...staticRoutes, ...projectRoutes, ...vibeRoutes, ...kbRoutes]
+    // 知识库记录详情当前仅登录可见，不写入 sitemap，避免收录后被重定向到 /login
+    return [...staticRoutes, ...projectRoutes, ...vibeRoutes]
   } catch {
     return staticRoutes
   }

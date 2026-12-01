@@ -1,15 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/shared/supabase/middleware'
 import { isSafeNextPath } from '@/features/auth/roles'
+import { isPublicPath } from '@/features/auth/publicPaths'
 import { SITE_ROUTES } from '@/features/portfolio/site/routes'
-
-const PUBLIC_PREFIXES = ['/login', '/forgot-password', '/reset-password', '/auth']
 
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl
-  const isPublic = PUBLIC_PREFIXES.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`),
-  )
+  // 公开路径清单见 src/features/auth/publicPaths.ts；清单之外默认要求登录
+  const isPublic = isPublicPath(pathname)
 
   const { supabaseResponse, user } = await updateSession(request)
 

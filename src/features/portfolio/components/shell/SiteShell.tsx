@@ -8,7 +8,7 @@ import { SITE_ROUTES } from '@/features/portfolio/site/routes'
 
 interface SiteShellProps {
   children: React.ReactNode
-  role: SiteRole
+  role: SiteRole | null
   email: string
 }
 
