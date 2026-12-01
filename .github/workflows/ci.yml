@@ -5,6 +5,8 @@ on:
   push:
     branches: [main, master]
   pull_request:
+  # 手动兜底：配好 Deploy Hook 后可在 Actions 里直接「Run workflow」补一次生产部署
+  workflow_dispatch:
 
 # 同一分支只保留最新一次运行；新 push 会取消旧运行，避免旧提交的部署任务继续执行
 concurrency:
@@ -55,7 +57,7 @@ jobs:
   deploy:
     # 只有 main 的 push 且质量门禁通过才上线；PR、失败、取消都不会走到这里
     needs: quality
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

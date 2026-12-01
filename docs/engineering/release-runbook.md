@@ -13,7 +13,7 @@ GitHub Actions「CI」 quality job
   check:tokens → lint → typecheck → test:unit → build
         │ 全绿
         ▼
-deploy job（仅 main push）→ POST Vercel Deploy Hook
+deploy job（仅 main push 或手动 Run workflow）→ POST Vercel Deploy Hook
         │
         ▼
 Vercel 构建 → Production 域名 https://tech-centric.vercel.app
@@ -33,7 +33,7 @@ Vercel 构建 → Production 域名 https://tech-centric.vercel.app
 2. GitHub → 仓库 → Settings → Secrets and variables → Actions → **New repository secret**
    - Name：`VERCEL_DEPLOY_HOOK_URL`
    - Secret：上一步的 URL
-3. 验证：下一次 push `main` 后，Actions 中 `CI` 运行的 `deploy` job 输出
+3. 验证：Actions → CI → **Run workflow**（分支选 `main`）→ `quality` 绿后 `deploy` 输出
    `deploy hook: HTTP 200`（或 201），Vercel Deployments 里出现一条来源为 Deploy Hook 的记录。
 
 > ⚠️ 在完成第 2 步之前，`main` 的 push **不会**自动上线（自动部署已被 `vercel.json` 关闭）。
