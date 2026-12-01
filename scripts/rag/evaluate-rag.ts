@@ -1,7 +1,5 @@
-/* eslint-disable @typescript-eslint/no-require-imports -- 路径别名与 dotenv 必须在 runtime 注册后才能 require 项目模块。 */
+/* eslint-disable @typescript-eslint/no-require-imports -- dotenv 必须先于项目模块执行，因此项目模块用 require 延迟加载。 */
 import dotenv from 'dotenv'
-import Module from 'node:module'
-import path from 'node:path'
 
 dotenv.config({ path: '.env.local', override: true })
 dotenv.config({ override: true })
@@ -12,30 +10,6 @@ const requiredEnvironmentVariables = [
   'NEXT_PUBLIC_SUPABASE_URL',
   'SUPABASE_SERVICE_ROLE_KEY',
 ] as const
-
-function registerPathAlias() {
-  const moduleWithResolver = Module as typeof Module & {
-    _resolveFilename: (
-      request: string,
-      parent: NodeModule | undefined,
-      isMain: boolean,
-      options?: { paths?: string[] },
-    ) => string
-  }
-  const originalResolveFilename = moduleWithResolver._resolveFilename
-
-  moduleWithResolver._resolveFilename = function resolveFilename(
-    request,
-    parent,
-    isMain,
-    options,
-  ) {
-    const resolvedRequest = request.startsWith('@/')
-      ? path.join(process.cwd(), 'src', request.slice(2))
-      : request
-    return originalResolveFilename.call(this, resolvedRequest, parent, isMain, options)
-  }
-}
 
 function formatPercentage(value: number | null) {
   return value === null ? 'N/A' : `${value}%`
@@ -79,8 +53,6 @@ async function main() {
     process.exitCode = 1
     return
   }
-
-  registerPathAlias()
 
   const { ragEvaluationCases } = require('../../src/features/ai-assistant/rag/evaluation/cases') as typeof import('../../src/features/ai-assistant/rag/evaluation/cases')
   const {

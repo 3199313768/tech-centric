@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { useKeyPressEvent } from 'react-use'
+import { useKeyPressEvent } from '@/shared/hooks/useKeyPressEvent'
 import { X, Loader2 } from 'lucide-react'
 import { createClient } from '@/shared/supabase/client'
 import { SpiritModalShell } from '@/shared/ui/spirit/shell/SpiritModalShell'

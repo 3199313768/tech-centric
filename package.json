@@ -4,15 +4,15 @@
   "private": true,
   "packageManager": "pnpm@9.15.9",
   "scripts": {
-    "dev": "next dev --webpack",
-    "build": "next build --webpack",
+    "dev": "next dev",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "rag:index": "ts-node --project tsconfig.json --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' scripts/rag/index-rag.ts",
-    "rag:evaluate": "ts-node --project tsconfig.json --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' scripts/rag/evaluate-rag.ts",
-    "rag:check": "ts-node --project tsconfig.json --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' scripts/rag/check-rag-env.ts",
-    "sql:resources": "ts-node --project tsconfig.json --compiler-options '{\"module\":\"CommonJS\",\"moduleResolution\":\"node\"}' scripts/codegen/generate-resources-sql.ts",
+    "rag:index": "tsx scripts/rag/index-rag.ts",
+    "rag:evaluate": "tsx scripts/rag/evaluate-rag.ts",
+    "rag:check": "tsx scripts/rag/check-rag-env.ts",
+    "sql:resources": "tsx scripts/codegen/generate-resources-sql.ts",
     "test:e2e": "playwright test",
     "test:e2e:headed": "PLAYWRIGHT_HEADED=1 PLAYWRIGHT_SLOW_MO=600 playwright test",
     "test:e2e:ui": "playwright test --ui",
@@ -36,7 +36,6 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-markdown": "^10.1.0",
-    "react-use": "^17.4.2",
     "rehype-highlight": "^7.0.2",
     "three": "^0.186.0",
     "undici": "^8.4.1"
@@ -53,7 +52,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
     "tailwindcss": "^4",
-    "ts-node": "^10.9.2",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^4.1.10"
   }
