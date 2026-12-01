@@ -5,9 +5,9 @@ import { readAllStyles } from '@/lib/styles/readAllStyles'
 const shellSource = readFileSync('src/components/auth/AuthGardenShell.tsx', 'utf8')
 const styles = readAllStyles()
 const authPagePaths = [
-  'src/app/login/page.tsx',
-  'src/app/forgot-password/page.tsx',
-  'src/app/reset-password/page.tsx',
+  'src/app/(auth)/login/page.tsx',
+  'src/app/(auth)/forgot-password/page.tsx',
+  'src/app/(auth)/reset-password/page.tsx',
 ]
 
 describe('AuthGardenShell', () => {

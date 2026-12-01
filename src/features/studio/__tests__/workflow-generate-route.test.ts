@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { requireApiSuperAdmin } from '@/lib/auth/apiRequireUser'
 import { deepseekChatCompletion } from '@/lib/deepseek/client'
 import { openaiChatCompletion } from '@/lib/openai/chat'
-import { POST } from './route'
+import { POST } from '@/app/api/admin/workflows/generate/route'
 
 vi.mock('@/lib/auth/apiRequireUser', () => ({ requireApiSuperAdmin: vi.fn() }))
 vi.mock('@/lib/deepseek/client', () => ({ deepseekChatCompletion: vi.fn() }))

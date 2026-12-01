@@ -15,10 +15,10 @@ import { join, relative } from 'node:path'
 
 const ROOT = process.cwd()
 const TOKEN_FILES = [
-  'src/app/styles/tokens.css',
-  'src/app/styles/base.css',
-  'src/app/styles/components.css',
-  'src/app/globals.css',
+  'src/styles/tokens.css',
+  'src/styles/base.css',
+  'src/styles/components.css',
+  'src/styles/globals.css',
 ]
 const HEX_ALLOWLIST = new Set([
   'src/components/home/landing/DioramaScene.tsx',

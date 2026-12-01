@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, JetBrains_Mono, Space_Mono, Quicksand, Plus_Jakarta_Sans, Noto_Sans_SC } from "next/font/google";
-import "./globals.css";
+import "../styles/globals.css";
 import { personalInfo } from "@/data/site/personal";
 import { ThemeProvider } from '@/components/spirit/theme/ThemeProvider'
 import { SpiritCursorLayer } from '@/components/spirit/shell/SpiritCursorLayer'

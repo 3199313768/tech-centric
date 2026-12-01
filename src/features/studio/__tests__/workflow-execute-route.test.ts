@@ -5,7 +5,7 @@ import { createEmptyWorkflow } from '@/lib/workflows/normalize'
 import { requireApiSuperAdmin } from '@/lib/auth/apiRequireUser'
 import { executeWorkflowAi } from '@/lib/workflows/server/aiExecutor'
 import { readWorkflowState } from '@/lib/workflows/stateStore'
-import { POST } from './route'
+import { POST } from '@/app/api/admin/workflows/execute/route'
 
 vi.mock('@/lib/auth/apiRequireUser', () => ({ requireApiSuperAdmin: vi.fn() }))
 vi.mock('@/lib/workflows/server/aiExecutor', () => ({ executeWorkflowAi: vi.fn() }))

@@ -1,8 +1,8 @@
 @import "tailwindcss";
-@import "./styles/tokens.css";
-@import "./styles/keyframes.css";
-@import "./styles/base.css";
-@import "./styles/components.css";
+@import "./tokens.css";
+@import "./keyframes.css";
+@import "./base.css";
+@import "./components.css";
 
 @theme inline {
   --color-background: var(--sg-surface-page);

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createClient } from '@/lib/supabase/server'
-import { GET } from '@/app/auth/callback/route'
+import { GET } from '@/app/(auth)/auth/callback/route'
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(),
