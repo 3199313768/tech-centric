@@ -107,7 +107,7 @@ export function WorkflowMinimap({ workflow, canvasWidth, canvasHeight, onPan }: 
             y={toMapY(node.position.y)}
             width={Math.max(3, NODE_WIDTH * scale)}
             height={Math.max(2, NODE_HEIGHT * scale)}
-            rx={2}
+            rx={3}
           />
         ))}
         {canvasWidth > 0 && canvasHeight > 0 ? <rect className="sg-workflow-minimap__viewport" x={visibleRect.x} y={visibleRect.y} width={visibleRect.width} height={visibleRect.height} rx={2} /> : null}

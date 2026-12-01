@@ -76,7 +76,10 @@ export function WorkflowNode({ node, selected, readOnly, onSelect, onMove, onUpd
       onPointerCancel={finishDrag}
       data-node-id={node.id}
     >
-      <div className="sg-workflow-node__meta"><span>{KIND_LABELS[node.kind]}</span><span>{node.subtype}</span></div>
+      <div className="sg-workflow-node__meta">
+        <span className={`sg-workflow-node__badge sg-workflow-node__badge--${node.kind}`}>{KIND_LABELS[node.kind]}</span>
+        <span className="sg-workflow-node__subtype" title={node.subtype}>{node.subtype}</span>
+      </div>
       {editing && !readOnly ? <input autoFocus className="sg-workflow-node__title-input" value={draftTitle} onChange={(event) => setDraftTitle(event.target.value)} onBlur={finishTitle} onKeyDown={(event) => { if (event.key === 'Enter') finishTitle(); if (event.key === 'Escape') { setDraftTitle(node.title); setEditing(false) } }} /> : <button type="button" className="sg-workflow-node__title" aria-label={`选择节点：${node.title}`} title={`${node.title}（双击标题重命名）`} onDoubleClick={(event) => { event.stopPropagation(); if (!readOnly) { setDraftTitle(node.title); setEditing(true) } }} onClick={(event) => { event.stopPropagation(); onSelect(node.id, event.shiftKey) }}>{node.title}</button>}
       {node.description ? <p className="sg-workflow-node__description" title={node.description}>{node.description}</p> : <p className="sg-workflow-node__description sg-workflow-node__description--empty">双击标题编辑</p>}
       <div className="sg-workflow-node__anchors sg-workflow-node__anchors--inputs">{node.inputs.map((port) => renderAnchor(port, 'input'))}</div>

@@ -151,7 +151,7 @@ export function WorkflowSidebar({
                     }}
                   />
                 ) : (
-                  <button type="button" className="sg-workflow-list__select" onClick={() => onSelectWorkflow(workflow.id)} aria-current={activeWorkflowId === workflow.id ? 'page' : undefined}>{workflow.name}</button>
+                  <button type="button" className="sg-workflow-list__select" title={workflow.name} onClick={() => onSelectWorkflow(workflow.id)} aria-current={activeWorkflowId === workflow.id ? 'page' : undefined}>{workflow.name}</button>
                 )}
                 <span className="sg-workflow-list__actions">
                   <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`重命名流程：${workflow.name}`} title="重命名流程（Enter 确认 / Esc 取消）" disabled={readOnly} onClick={() => beginRename(workflow)}><Pencil aria-hidden size={12} /></button>

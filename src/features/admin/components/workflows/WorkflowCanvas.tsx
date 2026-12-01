@@ -289,7 +289,7 @@ export function WorkflowCanvas({
                 className={`sg-workflow-edge${selected ? ' sg-workflow-edge--selected' : ''}${edge.source.portId === 'error' ? ' sg-workflow-edge--error' : ''}`}
                 role={readOnly ? undefined : 'button'}
                 tabIndex={readOnly ? -1 : 0}
-                aria-label={readOnly ? undefined : `连线：${sourceTitle} → ${targetTitle}`}
+                aria-label={readOnly ? undefined : `连线：${sourceTitle} → ${targetTitle}${edge.condition?.label ? `（${edge.condition.label}）` : ''}`}
                 onKeyDown={(event) => {
                   if (readOnly) return
                   if (event.key === 'Enter' || event.key === ' ') {
@@ -300,7 +300,18 @@ export function WorkflowCanvas({
               >
                 <path className="sg-workflow-edge__hit" d={geometry.path} onClick={() => { if (!readOnly) onSelectEdge(edge.id) }} />
                 <path className="sg-workflow-edge__line" d={geometry.path} aria-hidden />
-                {edge.condition?.label ? <text className="sg-workflow-edge__label" x={geometry.labelX} y={geometry.labelY - 8} aria-hidden>{edge.condition.label}</text> : null}
+                {edge.condition?.label ? (
+                  <foreignObject
+                    className="sg-workflow-edge__label-wrap"
+                    x={geometry.labelX - 75}
+                    y={geometry.labelY - 12}
+                    width={150}
+                    height={24}
+                    aria-hidden
+                  >
+                    <div className="sg-workflow-edge__label-pill"><span>{edge.condition.label}</span></div>
+                  </foreignObject>
+                ) : null}
               </g>
             )
           })}
