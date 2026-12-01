@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 
-import { parseRagFeedbackPayload, upsertRagFeedback } from '@/lib/rag/feedback'
-import { readLimitedRequestBody } from '@/lib/rag/limitedBody'
-import { isRagFeedbackRateLimited } from '@/lib/rag/rateLimit'
+import { parseRagFeedbackPayload, upsertRagFeedback } from '@/features/ai-assistant/rag/feedback'
+import { readLimitedRequestBody } from '@/features/ai-assistant/rag/limitedBody'
+import { isRagFeedbackRateLimited } from '@/features/ai-assistant/rag/rateLimit'
 
 const MAX_BODY_BYTES = 2_048
 

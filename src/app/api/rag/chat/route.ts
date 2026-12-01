@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto'
 
 import { after, NextResponse } from 'next/server'
-import { assignContextIds, finalizeCitations } from '@/lib/rag/citations'
-import { createEmbedding } from '@/lib/rag/embedding'
-import { streamRagAnswer } from '@/lib/rag/deepseek'
-import { saveRagResponseSnapshot } from '@/lib/rag/feedback'
-import { fuseRagCandidates } from '@/lib/rag/fusion'
-import { encodeRagSse, parseRagChatRequest } from '@/lib/rag/protocol'
-import { isRagChatRateLimited } from '@/lib/rag/rateLimit'
-import { retrieveRagCandidates } from '@/lib/rag/retrieval'
-import type { RagSseEvent } from '@/lib/rag/types'
+import { assignContextIds, finalizeCitations } from '@/features/ai-assistant/rag/citations'
+import { createEmbedding } from '@/features/ai-assistant/rag/embedding'
+import { streamRagAnswer } from '@/features/ai-assistant/rag/deepseek'
+import { saveRagResponseSnapshot } from '@/features/ai-assistant/rag/feedback'
+import { fuseRagCandidates } from '@/features/ai-assistant/rag/fusion'
+import { encodeRagSse, parseRagChatRequest } from '@/features/ai-assistant/rag/protocol'
+import { isRagChatRateLimited } from '@/features/ai-assistant/rag/rateLimit'
+import { retrieveRagCandidates } from '@/features/ai-assistant/rag/retrieval'
+import type { RagSseEvent } from '@/features/ai-assistant/rag/types'
 
 const MAX_MESSAGE_LENGTH = 500
 const MAX_BODY_BYTES = 4_096

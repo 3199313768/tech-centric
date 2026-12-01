@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Geist, JetBrains_Mono, Space_Mono, Quicksand, Plus_Jakarta_Sans, Noto_Sans_SC } from "next/font/google";
-import "../styles/globals.css";
-import { personalInfo } from "@/data/site/personal";
-import { ThemeProvider } from '@/components/spirit/theme/ThemeProvider'
-import { SpiritCursorLayer } from '@/components/spirit/shell/SpiritCursorLayer'
-import { QuickRecordModal } from '@/components/knowledge/capture/QuickRecordModal'
-import { ToastProvider } from '@/components/spirit/feedback/ToastProvider'
-import { getSessionProfile } from '@/lib/auth/getSessionProfile'
-import { SITE_ROLE } from '@/lib/auth/roles'
+import "../shared/styles/globals.css";
+import { personalInfo } from "@/features/portfolio/data/personal";
+import { ThemeProvider } from '@/shared/ui/spirit/theme/ThemeProvider'
+import { SpiritCursorLayer } from '@/shared/ui/spirit/shell/SpiritCursorLayer'
+import { QuickRecordModal } from '@/features/content/components/knowledge/capture/QuickRecordModal'
+import { ToastProvider } from '@/shared/ui/spirit/feedback/ToastProvider'
+import { getSessionProfile } from '@/features/auth/getSessionProfile'
+import { SITE_ROLE } from '@/features/auth/roles'
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

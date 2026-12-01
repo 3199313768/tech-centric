@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireApiSuperAdmin } from '@/lib/auth/apiRequireUser'
+import { requireApiSuperAdmin } from '@/features/auth/apiRequireUser'
 
 export async function GET(request: Request) {
   const auth = await requireApiSuperAdmin()

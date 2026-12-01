@@ -1,7 +1,7 @@
-import { AccountSetupRequired } from '@/components/auth/AccountSetupRequired'
-import { KnowledgeNav } from '@/components/knowledge/shell/KnowledgeNav'
-import { SpiritAtmosphereShell } from '@/components/spirit/shell/SpiritAtmosphereShell'
-import { getSessionState } from '@/lib/auth/getSessionProfile'
+import { AccountSetupRequired } from '@/features/auth/components/AccountSetupRequired'
+import { KnowledgeNav } from '@/features/content/components/knowledge/shell/KnowledgeNav'
+import { SpiritAtmosphereShell } from '@/shared/ui/spirit/shell/SpiritAtmosphereShell'
+import { getSessionState } from '@/features/auth/getSessionProfile'
 import { redirect } from 'next/navigation'
 
 export default async function KnowledgeLayout({

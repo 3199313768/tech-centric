@@ -1,9 +1,9 @@
 import { EmptyState, PageHeader, StatusMessage } from '@oxygen-design/patterns'
 import { Card, CardContent } from '@oxygen-design/ui'
-import { SkillAdminTable } from '@/components/admin/AdminDataTable'
-import { fetchAiSkillsPageData } from '@/lib/skills/queries'
-import { requireSuperAdminPage } from '@/lib/auth/requireUser'
-import { getAdminNavLabel } from '@/lib/admin/navigation'
+import { SkillAdminTable } from '@/features/admin/components/AdminDataTable'
+import { fetchAiSkillsPageData } from '@/features/portfolio/skills/queries'
+import { requireSuperAdminPage } from '@/features/auth/requireUser'
+import { getAdminNavLabel } from '@/features/admin/navigation'
 
 export default async function AdminSkillsPage() {
   const { user } = await requireSuperAdminPage()

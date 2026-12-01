@@ -1,4 +1,4 @@
-import { ChangelogView } from '@/components/home/changelog/ChangelogView'
+import { ChangelogView } from '@/features/portfolio/components/changelog/ChangelogView'
 
 export const metadata = {
   title: '变更日志 · SpiritGarden',

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ProjectDetailView } from '@/components/home/projects/ProjectDetailView'
-import { fetchProjectBySlug } from '@/lib/projects/queries'
+import { ProjectDetailView } from '@/features/portfolio/components/projects/ProjectDetailView'
+import { fetchProjectBySlug } from '@/features/portfolio/projects/queries'
 
 interface ProjectDetailPageProps {
   params: Promise<{ slug: string }>

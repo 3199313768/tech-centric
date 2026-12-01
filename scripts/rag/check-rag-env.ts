@@ -4,8 +4,8 @@ import {
   createEmbedding,
   getEmbeddingModel,
   getOpenAIBaseUrl,
-} from '../../src/lib/rag/embedding'
-import { getProxyUrl, isConnectTimeoutError, proxyFetch } from '../../src/lib/rag/proxyFetch'
+} from '../../src/features/ai-assistant/rag/embedding'
+import { getProxyUrl, isConnectTimeoutError, proxyFetch } from '../../src/features/ai-assistant/rag/proxyFetch'
 
 dotenv.config({ path: '.env.local', override: true })
 dotenv.config({ override: true })

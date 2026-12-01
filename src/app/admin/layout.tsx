@@ -3,8 +3,8 @@ import '@oxygen-design/patterns/styles.css'
 import { redirect } from 'next/navigation'
 import { StatusMessage } from '@oxygen-design/patterns'
 import { ConfigProvider } from '@oxygen-design/ui'
-import { AdminShell } from '@/components/admin/AdminShell'
-import { requireSuperAdminPage } from '@/lib/auth/requireUser'
+import { AdminShell } from '@/features/admin/components/AdminShell'
+import { requireSuperAdminPage } from '@/features/auth/requireUser'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, error } = await requireSuperAdminPage()

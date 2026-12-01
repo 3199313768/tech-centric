@@ -82,16 +82,16 @@ async function main() {
 
   registerPathAlias()
 
-  const { ragEvaluationCases } = require('../../src/lib/rag/evaluation/cases') as typeof import('../../src/lib/rag/evaluation/cases')
+  const { ragEvaluationCases } = require('../../src/features/ai-assistant/rag/evaluation/cases') as typeof import('../../src/features/ai-assistant/rag/evaluation/cases')
   const {
     scoreEvaluationCase,
     summarizeEvaluationScores,
-  } = require('../../src/lib/rag/evaluation/scoring') as typeof import('../../src/lib/rag/evaluation/scoring')
-  const { createEmbedding } = require('../../src/lib/rag/embedding') as typeof import('../../src/lib/rag/embedding')
-  const { retrieveRagCandidates } = require('../../src/lib/rag/retrieval') as typeof import('../../src/lib/rag/retrieval')
-  const { fuseRagCandidates } = require('../../src/lib/rag/fusion') as typeof import('../../src/lib/rag/fusion')
-  const { assignContextIds, finalizeCitations } = require('../../src/lib/rag/citations') as typeof import('../../src/lib/rag/citations')
-  const { generateRagAnswer } = require('../../src/lib/rag/deepseek') as typeof import('../../src/lib/rag/deepseek')
+  } = require('../../src/features/ai-assistant/rag/evaluation/scoring') as typeof import('../../src/features/ai-assistant/rag/evaluation/scoring')
+  const { createEmbedding } = require('../../src/features/ai-assistant/rag/embedding') as typeof import('../../src/features/ai-assistant/rag/embedding')
+  const { retrieveRagCandidates } = require('../../src/features/ai-assistant/rag/retrieval') as typeof import('../../src/features/ai-assistant/rag/retrieval')
+  const { fuseRagCandidates } = require('../../src/features/ai-assistant/rag/fusion') as typeof import('../../src/features/ai-assistant/rag/fusion')
+  const { assignContextIds, finalizeCitations } = require('../../src/features/ai-assistant/rag/citations') as typeof import('../../src/features/ai-assistant/rag/citations')
+  const { generateRagAnswer } = require('../../src/features/ai-assistant/rag/deepseek') as typeof import('../../src/features/ai-assistant/rag/deepseek')
 
   const scores: Array<ReturnType<typeof scoreEvaluationCase>> = []
   const successfulRetrievalTimings: number[] = []

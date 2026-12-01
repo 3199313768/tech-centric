@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
-import { AuthGardenShell } from '@/components/auth/AuthGardenShell'
-import { ResetPasswordForm } from '@/components/auth/ResetPasswordForm'
+import { AuthGardenShell } from '@/features/auth/components/AuthGardenShell'
+import { ResetPasswordForm } from '@/features/auth/components/ResetPasswordForm'
 
 export const metadata = {
   title: '设置新密码 · SpiritGarden',

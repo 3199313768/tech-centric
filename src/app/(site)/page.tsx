@@ -1,5 +1,5 @@
-import { SpiritGardenHome } from '@/components/home/landing/SpiritGardenHome'
-import { getHeroSeason } from '@/lib/site/homeStats'
+import { SpiritGardenHome } from '@/features/portfolio/components/landing/SpiritGardenHome'
+import { getHeroSeason } from '@/features/portfolio/site/homeStats'
 
 export const metadata = {
   title: 'SpiritGarden · 数字庭院',

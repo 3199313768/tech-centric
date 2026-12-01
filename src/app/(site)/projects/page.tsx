@@ -1,12 +1,12 @@
 import { Suspense } from 'react'
 import dynamic from 'next/dynamic'
-import { SitePageFallback } from '@/components/spirit/feedback/SitePageFallback'
-import { getSessionProfile } from '@/lib/auth/getSessionProfile'
-import { SITE_ROLE } from '@/lib/auth/roles'
-import { fetchAllProjectsPageData } from '@/lib/projects/queries'
+import { SitePageFallback } from '@/shared/ui/spirit/feedback/SitePageFallback'
+import { getSessionProfile } from '@/features/auth/getSessionProfile'
+import { SITE_ROLE } from '@/features/auth/roles'
+import { fetchAllProjectsPageData } from '@/features/portfolio/projects/queries'
 
 const AllProjects = dynamic(
-  () => import('@/components/home/projects/AllProjects').then((m) => ({ default: m.AllProjects })),
+  () => import('@/features/portfolio/components/projects/AllProjects').then((m) => ({ default: m.AllProjects })),
   { loading: () => <SitePageFallback label="项目归档" variant="archive" /> },
 )
 

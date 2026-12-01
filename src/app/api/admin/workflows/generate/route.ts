@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
-import { requireApiSuperAdmin } from '@/lib/auth/apiRequireUser'
-import { deepseekChatCompletion, type DeepSeekMessage } from '@/lib/deepseek/client'
-import { openaiChatCompletion } from '@/lib/openai/chat'
-import { buildWorkflowFromSpec, parseWorkflowGenerationSpec, WORKFLOW_GENERATION_SYSTEM_PROMPT } from '@/lib/workflows/generator'
+import { requireApiSuperAdmin } from '@/features/auth/apiRequireUser'
+import { deepseekChatCompletion, type DeepSeekMessage } from '@/features/ai-assistant/deepseek/client'
+import { openaiChatCompletion } from '@/features/ai-assistant/openai/chat'
+import { buildWorkflowFromSpec, parseWorkflowGenerationSpec, WORKFLOW_GENERATION_SYSTEM_PROMPT } from '@/features/studio/workflows/generator'
 
 const MAX_BODY_BYTES = 8 * 1024
 const MAX_PROMPT_CHARS = 600

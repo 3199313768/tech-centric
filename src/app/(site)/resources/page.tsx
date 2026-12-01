@@ -1,12 +1,12 @@
 import { Suspense } from 'react'
 import dynamic from 'next/dynamic'
-import { SitePageFallback } from '@/components/spirit/feedback/SitePageFallback'
-import { getSessionProfile } from '@/lib/auth/getSessionProfile'
-import { SITE_ROLE } from '@/lib/auth/roles'
-import { fetchResourcesPageData } from '@/lib/resources/queries'
+import { SitePageFallback } from '@/shared/ui/spirit/feedback/SitePageFallback'
+import { getSessionProfile } from '@/features/auth/getSessionProfile'
+import { SITE_ROLE } from '@/features/auth/roles'
+import { fetchResourcesPageData } from '@/features/content/resources/queries'
 
 const ResourceLinks = dynamic(
-  () => import('@/components/home/resources/ResourceLinks').then((m) => ({ default: m.ResourceLinks })),
+  () => import('@/features/portfolio/components/resources/ResourceLinks').then((m) => ({ default: m.ResourceLinks })),
   { loading: () => <SitePageFallback label="资源库" variant="resources" /> },
 )
 

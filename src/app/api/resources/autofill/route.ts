@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { requireApiSuperAdmin } from '@/lib/auth/apiRequireUser'
-import { deepseekChatCompletion } from '@/lib/deepseek/client'
+import { requireApiSuperAdmin } from '@/features/auth/apiRequireUser'
+import { deepseekChatCompletion } from '@/features/ai-assistant/deepseek/client'
 
 export async function POST(req: Request) {
   const auth = await requireApiSuperAdmin()

@@ -1,16 +1,16 @@
 import { NextResponse } from 'next/server'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { addNode, updateNode } from '@/lib/workflows/graph'
-import { createEmptyWorkflow } from '@/lib/workflows/normalize'
-import { requireApiSuperAdmin } from '@/lib/auth/apiRequireUser'
-import { executeWorkflowAi } from '@/lib/workflows/server/aiExecutor'
-import { readWorkflowState } from '@/lib/workflows/stateStore'
+import { addNode, updateNode } from '@/features/studio/workflows/graph'
+import { createEmptyWorkflow } from '@/features/studio/workflows/normalize'
+import { requireApiSuperAdmin } from '@/features/auth/apiRequireUser'
+import { executeWorkflowAi } from '@/features/studio/workflows/server/aiExecutor'
+import { readWorkflowState } from '@/features/studio/workflows/stateStore'
 import { POST } from '@/app/api/admin/workflows/execute/route'
 
-vi.mock('@/lib/auth/apiRequireUser', () => ({ requireApiSuperAdmin: vi.fn() }))
-vi.mock('@/lib/workflows/server/aiExecutor', () => ({ executeWorkflowAi: vi.fn() }))
-vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(async () => ({})) }))
-vi.mock('@/lib/workflows/stateStore', () => ({ readWorkflowState: vi.fn() }))
+vi.mock('@/features/auth/apiRequireUser', () => ({ requireApiSuperAdmin: vi.fn() }))
+vi.mock('@/features/studio/workflows/server/aiExecutor', () => ({ executeWorkflowAi: vi.fn() }))
+vi.mock('@/shared/supabase/server', () => ({ createClient: vi.fn(async () => ({})) }))
+vi.mock('@/features/studio/workflows/stateStore', () => ({ readWorkflowState: vi.fn() }))
 
 const workflow = (() => {
   const created = addNode(createEmptyWorkflow('AI 流程'), { kind: 'ai', subtype: 'analysis', title: 'AI 分析', position: { x: 0, y: 0 } })

@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
-import { ShowcaseGallery } from '@/components/home/showcase/ShowcaseGallery'
-import { SitePageFallback } from '@/components/spirit/feedback/SitePageFallback'
-import { fetchShowcaseItems } from '@/lib/showcase/queries'
+import { ShowcaseGallery } from '@/features/portfolio/components/showcase/ShowcaseGallery'
+import { SitePageFallback } from '@/shared/ui/spirit/feedback/SitePageFallback'
+import { fetchShowcaseItems } from '@/features/portfolio/showcase/queries'
 
 export const metadata = {
   title: '公开展柜 · SpiritGarden',

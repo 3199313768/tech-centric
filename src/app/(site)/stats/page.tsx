@@ -1,5 +1,5 @@
-import { SiteStatsView } from '@/components/home/stats/SiteStatsView'
-import { fetchSiteStats } from '@/lib/stats/queries'
+import { SiteStatsView } from '@/features/portfolio/components/stats/SiteStatsView'
+import { fetchSiteStats } from '@/features/portfolio/stats/queries'
 
 export const metadata = {
   title: '庭园度量 · SpiritGarden',

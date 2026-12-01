@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { updateSession } from '@/lib/supabase/middleware'
-import { isSafeNextPath } from '@/lib/auth/roles'
-import { SITE_ROUTES } from '@/lib/site/routes'
+import { updateSession } from '@/shared/supabase/middleware'
+import { isSafeNextPath } from '@/features/auth/roles'
+import { SITE_ROUTES } from '@/features/portfolio/site/routes'
 
 const PUBLIC_PREFIXES = ['/login', '/forgot-password', '/reset-password', '/auth']
 

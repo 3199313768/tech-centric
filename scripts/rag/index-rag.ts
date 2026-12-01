@@ -1,5 +1,5 @@
 import dotenv from 'dotenv'
-import { runRagIndex } from '../../src/lib/rag/indexer'
+import { runRagIndex } from '../../src/features/ai-assistant/rag/indexer'
 
 dotenv.config({ path: '.env.local', override: true })
 dotenv.config({ override: true })

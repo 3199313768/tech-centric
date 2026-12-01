@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
-import { SiteSearchView } from '@/components/home/search/SiteSearchView'
-import { SitePageFallback } from '@/components/spirit/feedback/SitePageFallback'
-import { searchSite } from '@/lib/site/search'
+import { SiteSearchView } from '@/features/portfolio/components/search/SiteSearchView'
+import { SitePageFallback } from '@/shared/ui/spirit/feedback/SitePageFallback'
+import { searchSite } from '@/features/portfolio/site/search'
 
 export const metadata = {
   title: '搜索 · SpiritGarden',

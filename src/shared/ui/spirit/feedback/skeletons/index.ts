@@ -1,0 +1,16 @@
+export type SitePageSkeletonVariant =
+  | 'default'
+  | 'resources'
+  | 'archive'
+  | 'workshop'
+  | 'herb'
+  | 'knowledge'
+  | 'home'
+
+export { SpiritHeroSkeleton } from '@/shared/ui/spirit/feedback/skeletons/SpiritHeroSkeleton'
+export { ResourcesPageSkeleton } from '@/shared/ui/spirit/feedback/skeletons/ResourcesPageSkeleton'
+export { ArchivePageSkeleton } from '@/shared/ui/spirit/feedback/skeletons/ArchivePageSkeleton'
+export { WorkshopPageSkeleton } from '@/shared/ui/spirit/feedback/skeletons/WorkshopPageSkeleton'
+export { HerbPageSkeleton } from '@/shared/ui/spirit/feedback/skeletons/HerbPageSkeleton'
+export { KnowledgePageSkeleton } from '@/shared/ui/spirit/feedback/skeletons/KnowledgePageSkeleton'
+export { HomePageSkeleton } from '@/shared/ui/spirit/feedback/skeletons/HomePageSkeleton'

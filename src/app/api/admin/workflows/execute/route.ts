@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server'
-import { requireApiSuperAdmin } from '@/lib/auth/apiRequireUser'
-import { createClient } from '@/lib/supabase/server'
-import { mapAiOutput } from '@/lib/workflows/aiResult'
-import { normalizeWorkflowAiConfig, normalizeWorkflowCanvas } from '@/lib/workflows/normalize'
-import { readWorkflowState } from '@/lib/workflows/stateStore'
-import { renderWorkflowTemplate } from '@/lib/workflows/templates'
-import type { WorkflowJsonValue, WorkflowValueMap } from '@/lib/workflows/types'
-import { executeWorkflowAi } from '@/lib/workflows/server/aiExecutor'
+import { requireApiSuperAdmin } from '@/features/auth/apiRequireUser'
+import { createClient } from '@/shared/supabase/server'
+import { mapAiOutput } from '@/features/studio/workflows/aiResult'
+import { normalizeWorkflowAiConfig, normalizeWorkflowCanvas } from '@/features/studio/workflows/normalize'
+import { readWorkflowState } from '@/features/studio/workflows/stateStore'
+import { renderWorkflowTemplate } from '@/features/studio/workflows/templates'
+import type { WorkflowJsonValue, WorkflowValueMap } from '@/features/studio/workflows/types'
+import { executeWorkflowAi } from '@/features/studio/workflows/server/aiExecutor'
 
 const MAX_BODY_BYTES = 64 * 1024
 const MAX_CONTEXT_BYTES = 32 * 1024

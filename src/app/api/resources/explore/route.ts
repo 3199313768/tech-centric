@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { requireApiSuperAdmin } from '@/lib/auth/apiRequireUser'
-import { deepseekChatCompletion } from '@/lib/deepseek/client'
+import { requireApiSuperAdmin } from '@/features/auth/apiRequireUser'
+import { deepseekChatCompletion } from '@/features/ai-assistant/deepseek/client'
 
 function parseJsonContent(raw: string): Record<string, unknown> | Array<Record<string, unknown>> {
   let contentStr = raw.trim()

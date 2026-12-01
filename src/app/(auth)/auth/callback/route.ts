@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { resolveResetNextPath } from '@/lib/auth/passwordReset'
-import { createClient } from '@/lib/supabase/server'
+import { resolveResetNextPath } from '@/features/auth/passwordReset'
+import { createClient } from '@/shared/supabase/server'
 
 const INVALID_LINK_PATH = '/forgot-password?error=invalid-link'
 

@@ -1,4 +1,4 @@
-import { SitePageFallback } from '@/components/spirit/feedback/SitePageFallback'
+import { SitePageFallback } from '@/shared/ui/spirit/feedback/SitePageFallback'
 
 export default function VibeLoading() {
   return (

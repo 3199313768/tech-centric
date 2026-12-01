@@ -1,5 +1,5 @@
-import { AboutGarden } from '@/components/home/about/AboutGarden'
-import { personalInfo } from '@/data/site/personal'
+import { AboutGarden } from '@/features/portfolio/components/about/AboutGarden'
+import { personalInfo } from '@/features/portfolio/data/personal'
 
 export const metadata = {
   title: '园主 · SpiritGarden',

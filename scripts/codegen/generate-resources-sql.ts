@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import path from 'path';
 
 // Import the data directly using relative path since this is a script
-import { getInitialResources } from '../../src/data/resources/initialResources';
+import { getInitialResources } from '../../src/features/content/data/initialResources';
 
 const resources = getInitialResources();
 

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ForbiddenPanel } from '@/components/auth/ForbiddenPanel'
-import { PublicRecordView } from '@/components/knowledge/browse/PublicRecordView'
-import { getSessionProfile } from '@/lib/auth/getSessionProfile'
-import { SITE_ROLE } from '@/lib/auth/roles'
-import { fetchPublicKbRecord } from '@/lib/knowledge/queries'
-import { fetchRelatedPublicKbRecords } from '@/lib/knowledge/relatedRecords'
+import { ForbiddenPanel } from '@/features/auth/components/ForbiddenPanel'
+import { PublicRecordView } from '@/features/content/components/knowledge/browse/PublicRecordView'
+import { getSessionProfile } from '@/features/auth/getSessionProfile'
+import { SITE_ROLE } from '@/features/auth/roles'
+import { fetchPublicKbRecord } from '@/features/content/knowledge/queries'
+import { fetchRelatedPublicKbRecords } from '@/features/content/knowledge/relatedRecords'
 
 interface KnowledgePublicPageProps {
   params: Promise<{ id: string }>

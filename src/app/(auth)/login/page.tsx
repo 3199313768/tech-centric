@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
-import { AuthGardenShell } from '@/components/auth/AuthGardenShell'
-import { LoginForm } from '@/components/auth/LoginForm'
+import { AuthGardenShell } from '@/features/auth/components/AuthGardenShell'
+import { LoginForm } from '@/features/auth/components/LoginForm'
 
 export const metadata = {
   title: '登录 · SpiritGarden',

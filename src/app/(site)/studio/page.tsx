@@ -1,8 +1,8 @@
-import { ForbiddenPanel } from '@/components/auth/ForbiddenPanel'
-import { StudioDashboard } from '@/components/home/studio/StudioDashboard'
-import { getSessionProfile } from '@/lib/auth/getSessionProfile'
-import { SITE_ROLE } from '@/lib/auth/roles'
-import { fetchPublicContentStats, fetchStudioStats } from '@/lib/studio/queries'
+import { ForbiddenPanel } from '@/features/auth/components/ForbiddenPanel'
+import { StudioDashboard } from '@/features/portfolio/components/studio/StudioDashboard'
+import { getSessionProfile } from '@/features/auth/getSessionProfile'
+import { SITE_ROLE } from '@/features/auth/roles'
+import { fetchPublicContentStats, fetchStudioStats } from '@/features/studio/queries'
 
 export const metadata = {
   title: '工作台 · SpiritGarden',

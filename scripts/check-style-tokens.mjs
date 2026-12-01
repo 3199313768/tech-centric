@@ -15,14 +15,14 @@ import { join, relative } from 'node:path'
 
 const ROOT = process.cwd()
 const TOKEN_FILES = [
-  'src/styles/tokens.css',
-  'src/styles/base.css',
-  'src/styles/components.css',
-  'src/styles/globals.css',
+  'src/shared/styles/tokens.css',
+  'src/shared/styles/base.css',
+  'src/shared/styles/components.css',
+  'src/shared/styles/globals.css',
 ]
 const HEX_ALLOWLIST = new Set([
-  'src/components/home/landing/DioramaScene.tsx',
-  'src/components/home/shell/SpiritCursor.tsx',
+  'src/features/portfolio/components/landing/DioramaScene.tsx',
+  'src/features/portfolio/components/shell/SpiritCursor.tsx',
 ])
 // 由 JS 在运行时写入的自定义属性，不要求在 CSS 里定义
 const DYNAMIC_VAR_PREFIXES = ['--sg-diorama-', '--sg-heat']

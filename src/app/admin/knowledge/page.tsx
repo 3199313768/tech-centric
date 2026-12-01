@@ -1,8 +1,8 @@
 import { PageHeader, StatusMessage } from '@oxygen-design/patterns'
-import { fetchKnowledgePageData } from '@/lib/knowledge/queries'
-import { requireSuperAdminPage } from '@/lib/auth/requireUser'
-import { KnowledgeWorkbench } from '@/components/admin/KnowledgeWorkbench'
-import { getAdminNavLabel } from '@/lib/admin/navigation'
+import { fetchKnowledgePageData } from '@/features/content/knowledge/queries'
+import { requireSuperAdminPage } from '@/features/auth/requireUser'
+import { KnowledgeWorkbench } from '@/features/admin/components/KnowledgeWorkbench'
+import { getAdminNavLabel } from '@/features/admin/navigation'
 
 export default async function AdminKnowledgePage() {
   const { user } = await requireSuperAdminPage()

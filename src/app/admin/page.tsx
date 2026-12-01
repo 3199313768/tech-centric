@@ -11,12 +11,12 @@ import {
   Statistic,
   TypographyText,
 } from '@oxygen-design/ui'
-import { fetchKnowledgePageData, fetchKnowledgeRecordCount } from '@/lib/knowledge/queries'
-import type { KnowledgeSearchParams } from '@/lib/knowledge/types'
-import { fetchResourceCount } from '@/lib/resources/queries'
-import { fetchSkillCount } from '@/lib/skills/queries'
-import { requireSuperAdminPage } from '@/lib/auth/requireUser'
-import { getKbRecordTypeLabel } from '@/lib/knowledge/constants'
+import { fetchKnowledgePageData, fetchKnowledgeRecordCount } from '@/features/content/knowledge/queries'
+import type { KnowledgeSearchParams } from '@/features/content/knowledge/types'
+import { fetchResourceCount } from '@/features/content/resources/queries'
+import { fetchSkillCount } from '@/features/portfolio/skills/queries'
+import { requireSuperAdminPage } from '@/features/auth/requireUser'
+import { getKbRecordTypeLabel } from '@/features/content/knowledge/constants'
 
 const EMPTY_KNOWLEDGE_PARAMS: KnowledgeSearchParams = { tagsFilter: [] }
 

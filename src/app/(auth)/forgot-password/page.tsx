@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
-import { AuthGardenShell } from '@/components/auth/AuthGardenShell'
-import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm'
+import { AuthGardenShell } from '@/features/auth/components/AuthGardenShell'
+import { ForgotPasswordForm } from '@/features/auth/components/ForgotPasswordForm'
 
 export const metadata = {
   title: '忘记密码 · SpiritGarden',

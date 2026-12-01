@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { runRagIndex } from '@/lib/rag/indexer'
+import { runRagIndex } from '@/features/ai-assistant/rag/indexer'
 
 export async function POST(req: Request) {
   const secret = process.env.RAG_REINDEX_SECRET

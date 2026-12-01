@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { VibeDetailView } from '@/components/home/vibe/VibeDetailView'
-import { fetchVibeEntryBySlug } from '@/lib/vibe/queries'
+import { VibeDetailView } from '@/features/portfolio/components/vibe/VibeDetailView'
+import { fetchVibeEntryBySlug } from '@/features/content/vibe/queries'
 
 interface VibeDetailPageProps {
   params: Promise<{ slug: string }>

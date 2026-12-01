@@ -1,6 +1,6 @@
 import { EmptyState, PageHeader } from '@oxygen-design/patterns'
 import { Card } from '@oxygen-design/ui'
-import { getAdminNavLabel } from '@/lib/admin/navigation'
+import { getAdminNavLabel } from '@/features/admin/navigation'
 
 export default function AdminSettingsPage() {
   return (

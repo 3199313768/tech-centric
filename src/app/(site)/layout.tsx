@@ -1,6 +1,6 @@
-import { AccountSetupRequired } from '@/components/auth/AccountSetupRequired'
-import { SiteShell } from '@/components/home/shell/SiteShell'
-import { getSessionState } from '@/lib/auth/getSessionProfile'
+import { AccountSetupRequired } from '@/features/auth/components/AccountSetupRequired'
+import { SiteShell } from '@/features/portfolio/components/shell/SiteShell'
+import { getSessionState } from '@/features/auth/getSessionProfile'
 import { redirect } from 'next/navigation'
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {

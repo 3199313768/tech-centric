@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { checkResourceLinks } from '@/lib/resources/linkHealth'
-import { createClient } from '@/lib/supabase/server'
+import { checkResourceLinks } from '@/features/content/resources/linkHealth'
+import { createClient } from '@/shared/supabase/server'
 
 const MAX_RESOURCES = 60
 

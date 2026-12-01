@@ -8,7 +8,7 @@
  */
 import dotenv from 'dotenv'
 import { createClient } from '@supabase/supabase-js'
-import { createStarterWorkflow } from '../../src/lib/workflows/starter'
+import { createStarterWorkflow } from '../../src/features/studio/workflows/starter'
 
 dotenv.config({ path: '.env.local', override: true })
 dotenv.config({ override: true })

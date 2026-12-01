@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { requireApiSuperAdmin } from '@/lib/auth/apiRequireUser'
-import { deepseekChatCompletion } from '@/lib/deepseek/client'
-import { openaiChatCompletion } from '@/lib/openai/chat'
+import { requireApiSuperAdmin } from '@/features/auth/apiRequireUser'
+import { deepseekChatCompletion } from '@/features/ai-assistant/deepseek/client'
+import { openaiChatCompletion } from '@/features/ai-assistant/openai/chat'
 import { POST } from '@/app/api/admin/workflows/generate/route'
 
-vi.mock('@/lib/auth/apiRequireUser', () => ({ requireApiSuperAdmin: vi.fn() }))
-vi.mock('@/lib/deepseek/client', () => ({ deepseekChatCompletion: vi.fn() }))
-vi.mock('@/lib/openai/chat', () => ({ openaiChatCompletion: vi.fn() }))
+vi.mock('@/features/auth/apiRequireUser', () => ({ requireApiSuperAdmin: vi.fn() }))
+vi.mock('@/features/ai-assistant/deepseek/client', () => ({ deepseekChatCompletion: vi.fn() }))
+vi.mock('@/features/ai-assistant/openai/chat', () => ({ openaiChatCompletion: vi.fn() }))
 
 const validSpec = {
   name: '需求评审',

@@ -1,12 +1,12 @@
 import { Suspense } from 'react'
 import dynamic from 'next/dynamic'
-import { SitePageFallback } from '@/components/spirit/feedback/SitePageFallback'
-import { getSessionProfile } from '@/lib/auth/getSessionProfile'
-import { SITE_ROLE } from '@/lib/auth/roles'
-import { fetchVibePageData } from '@/lib/vibe/queries'
+import { SitePageFallback } from '@/shared/ui/spirit/feedback/SitePageFallback'
+import { getSessionProfile } from '@/features/auth/getSessionProfile'
+import { SITE_ROLE } from '@/features/auth/roles'
+import { fetchVibePageData } from '@/features/content/vibe/queries'
 
 const VibeCoding = dynamic(
-  () => import('@/components/home/vibe/VibeCoding').then((m) => ({ default: m.VibeCoding })),
+  () => import('@/features/portfolio/components/vibe/VibeCoding').then((m) => ({ default: m.VibeCoding })),
   { loading: () => <SitePageFallback label="草本集" variant="herb" /> },
 )
 

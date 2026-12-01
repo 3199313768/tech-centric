@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
-import { createClient } from '@/lib/supabase/server'
-import { SITE_ROUTES, projectRoute, vibeRoute, knowledgePublicRoute } from '@/lib/site/routes'
+import { createClient } from '@/shared/supabase/server'
+import { SITE_ROUTES, projectRoute, vibeRoute, knowledgePublicRoute } from '@/features/portfolio/site/routes'
 
 function getBaseUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
