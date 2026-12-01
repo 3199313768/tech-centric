@@ -13,6 +13,8 @@
 
 ## 开发
 
+要求 Node **22.x**（`undici` 8 依赖 Node ≥ 22.19；Node 20 下 `next build` 会在收集页面数据阶段失败）。
+
 ```bash
 pnpm dev
 ```

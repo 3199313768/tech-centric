@@ -27,7 +27,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # undici 8 要求 Node >= 22.19（util.markAsUncloneable），Node 20 会在 collect page data 阶段崩
+          node-version: '22'
           cache: pnpm
 
       - name: Install dependencies
