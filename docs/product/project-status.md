@@ -1,6 +1,6 @@
 # 项目状态与未完成项审查
 
-> 审查日期：2026-12-01（发布门禁修复与文档口径复核；上一次 2026-06-11）
+> 审查日期：2026-12-01（自动部署、公开访问与文档口径复核；上一次 2026-06-11）
 > 最近提交：`65d9080` fix(ci): run on Node 22 for undici 8 compatibility（2026-12-01）
 > 仓库：`Tech-Centric`（Next.js 16 + Supabase + SpiritGarden）
 
@@ -22,11 +22,11 @@
 | 知识库浏览视图 | ✅ | 列表 / 网格切换（桌面）；记录类型场景化 |
 | 知识库 → RAG 索引 | ✅ 代码已修 | service_role 读库 + 仅收录 `is_public`；线上需跑 `pnpm rag:index` 确认 |
 | 自动化测试 | ✅ 单测 / ⚠️ E2E | 64 个测试文件、387 个用例；E2E 5 个 spec 仅本地手动 |
-| CI 与发布门禁 | ✅ | 2026-12-01 修复 pnpm 版本冲突；quality 全绿才触发 Vercel Deploy Hook |
+| CI | ✅ | 2026-12-01 修复 pnpm 版本冲突；quality 与 Vercel 自动部署并行，不阻塞上线 |
 | 访客公开访问 | ✅ | 庭院内容页 + 公开 RAG 免登录；档案馆 / 工作台 / 后台仍需登录（`src/features/auth/publicPaths.ts`） |
 | 独立联系聊天气泡页 | ❌ | 归档设计未落地（§7） |
 
-**本地门禁**（2026-12-01）：`pnpm check:tokens`、`pnpm lint`、`pnpm typecheck`、`pnpm test:unit`（387 通过）、`pnpm build` 均已通过。
+**本地门禁**（2026-12-01）：`pnpm check:tokens`、`pnpm lint`、`pnpm typecheck`、`pnpm test:unit`（397 通过）、`pnpm build` 均已通过。
 
 ---
 
@@ -98,11 +98,11 @@
 
 执行顺序见 `scripts/README.md`。
 
-### 3.6 环境变量与发布门禁（运维）
+### 3.6 环境变量与部署方式（运维）
 
 **应用环境变量**：`OPENAI_API_KEY`、`DEEPSEEK_API_KEY`、`NEXT_PUBLIC_SUPABASE_*`、`SUPABASE_SERVICE_ROLE_KEY`、`RAG_REINDEX_SECRET`、`NEXT_PUBLIC_SITE_URL`。国内本地可能需要 `HTTPS_PROXY`（Vercel 上不要配）。索引前：`pnpm rag:check` → `pnpm rag:index`。
 
-**发布门禁**（2026-12-01 建立）：CI 的 `quality` 全绿后才会调用 Vercel Deploy Hook；`vercel.json` 已关闭 `main` 自动部署。**待人工完成**：Vercel 创建 Deploy Hook → 写入仓库 secret `VERCEL_DEPLOY_HOOK_URL`，否则 main 不会自动上线。步骤见 [release-runbook.md](../engineering/release-runbook.md)。
+**部署方式**（2026-12-01 确定）：push `main` 由 Vercel Git 集成自动部署；GitHub Actions 只做质量检查，不阻塞上线。若以后要「CI 绿才上线」，需一次性配置 Deploy Hook 并关闭自动部署（见 runbook §1）。
 
 ---
 
@@ -141,8 +141,8 @@
 | 自动化测试 | ✅ `pnpm test:unit`：64 个文件 / 387 用例；E2E 5 个 spec 仅本地手动（需真实账号） |
 | 代码风格债 | C4：历史组件引号/分号混用 |
 | `KbRecord` 宽类型 | `[key: string]: unknown` |
-| CI | `.github/workflows/ci.yml`：check:tokens + lint + typecheck + test:unit + build；`quality` 全绿才部署 |
-| 部署 | Vercel 生产 <https://tech-centric.vercel.app>；门禁见 [release-runbook.md](../engineering/release-runbook.md) |
+| CI | `.github/workflows/ci.yml`：check:tokens + lint + typecheck + test:unit + build；与 Vercel 自动部署并行 |
+| 部署 | Vercel 生产 <https://tech-centric.vercel.app>；push main 自动部署，见 [release-runbook.md](../engineering/release-runbook.md) |
 | Superpowers plans | checkbox `- [ ]` 为过程痕迹，以本文件与代码为准 |
 
 ---
@@ -167,13 +167,11 @@
 
 ## 9. 建议执行顺序
 
-1. **配置发布门禁**（5 分钟，一次性）：Vercel 建 Deploy Hook → 仓库 secret `VERCEL_DEPLOY_HOOK_URL`。未配置前 main 不会自动上线（见 [release-runbook.md](../engineering/release-runbook.md) §2）。
-2. **决定线上可见性**：全站登录是保持私有，还是放行公开页面与 `robots.txt` / `sitemap.xml`（§5、runbook §7）。
-3. **Supabase 执行推荐 SQL** + `pnpm rag:check` + `pnpm rag:index`，验证知识库条目已进索引。
-4. PRD P2：代码语言字段、`next/image`。
-5. 知识库变更后自动 reindex（§3.3）。
-6. E2E 接入 CI（测试账号 secrets + 先跑 `core-paths.spec.ts`）。
-7. 中长期：OCR / 沙盒等 P3。
+1. **Supabase 执行推荐 SQL** + `pnpm rag:check` + `pnpm rag:index`，验证知识库条目已进索引。
+2. PRD P2：代码语言字段、`next/image`。
+3. 知识库变更后自动 reindex（§3.3）。
+4. E2E 接入 CI（测试账号 secrets + 先跑 `core-paths.spec.ts`）。
+5. 中长期：OCR / 沙盒等 P3。
 
 ---
 
@@ -181,7 +179,7 @@
 
 | 文档 | 用途 |
 |------|------|
-| [release-runbook.md](../engineering/release-runbook.md) | **发布与上线**：CI 门禁、Deploy Hook、冒烟、回滚 |
+| [release-runbook.md](../engineering/release-runbook.md) | **发布与上线**：自动部署链路、冒烟、回滚、故障排查 |
 | [knowledge-prd.md](./knowledge-prd.md) | 知识库 As-is / To-be |
 | [knowledge-issues.md](./knowledge-issues.md) | 知识库问题与修复 |
 | [knowledge-walkthrough.md](../delivery/knowledge-walkthrough.md) | MVP 交付说明 |

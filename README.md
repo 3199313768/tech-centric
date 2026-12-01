@@ -80,9 +80,9 @@ src/shared/styles/components.css         # 组件与页面样式
 
 生产地址：<https://tech-centric.vercel.app>（Vercel 项目 `tech-centric`）。
 
-上线走「CI 通过才部署」：push `main` → GitHub Actions `quality`（token / lint / typecheck / 单测 / build）→ 全绿后由 `deploy` job 调用 Vercel Deploy Hook。[vercel.json](vercel.json) 已关闭 `main` 的自动部署，避免 CI 红了也上线。
+**自动部署**：push `main` 后 Vercel 直接自动构建并发布，无需手动操作。GitHub Actions「CI」并行跑质量检查（token / lint / typecheck / 单测 / build），结果只作提示，不阻塞上线。
 
-一次性配置（Deploy Hook + 仓库 secret）、数据库/RAG 人工步骤、冒烟清单与回滚方式见 [docs/engineering/release-runbook.md](docs/engineering/release-runbook.md)。
+数据库/RAG 人工步骤、冒烟清单、回滚方式与故障排查见 [docs/engineering/release-runbook.md](docs/engineering/release-runbook.md)。
 
 **访问范围**：庭院内容页（`/`、`/about`、`/projects`、`/skills`、`/vibe`、`/resources`、`/showcase`、`/search`、`/changelog`、`/stats`）、`robots.txt` / `sitemap.xml` 与公开 RAG 助手对访客开放；`/knowledge`（档案馆）、`/studio`（工作台）、`/admin`（后台）仍需登录。公开路径清单见 [src/features/auth/publicPaths.ts](src/features/auth/publicPaths.ts)。
 
