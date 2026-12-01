@@ -98,7 +98,16 @@ git push origin main
 4. **无监控 / 告警**：目前只能靠 Vercel 部署状态与人工冒烟发现故障。
 5. **部署 Hook 触发的是 main 最新提交**：并发 push 时以最新提交为准；CI 的 `concurrency` 已取消旧运行。
 
-## 8. 相关文档
+## 8. 故障排查
+
+| 现象 | 原因 | 处理 |
+|------|------|------|
+| CI 在 `Build` 阶段报 `TypeError: util.markAsUncloneable is not a function` | Node < 22.19，`undici` 8 不兼容 | 工作流已固定 Node 22；本地也要用 Node 22（`engines.node = 22.x`） |
+| CI 报 `Multiple versions of pnpm specified` | workflow 里写了 `version`，`package.json` 又有 `packageManager` | 只保留 `packageManager`，workflow 不写 `version` |
+| 部署后线上还是旧页面 | 未配置 `VERCEL_DEPLOY_HOOK_URL`，或 Vercel 构建失败 | 看 Actions 的 `deploy` job 输出和 Vercel Deployments 状态 |
+| `deploy` job 显示 notice 但没有部署 | 仓库 secret 未配置 | 按 §2 配置 `VERCEL_DEPLOY_HOOK_URL` |
+
+## 9. 相关文档
 
 - [CI 工作流](../../.github/workflows/ci.yml)
 - [前端代码规范](./前端代码规范.md)

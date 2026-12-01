@@ -1,7 +1,7 @@
 # 项目状态与未完成项审查
 
 > 审查日期：2026-12-01（发布门禁修复与文档口径复核；上一次 2026-06-11）
-> 最近提交：`420bc60` chore(repo): archive SQL patches…（2026-12-01）
+> 最近提交：`65d9080` fix(ci): run on Node 22 for undici 8 compatibility（2026-12-01）
 > 仓库：`Tech-Centric`（Next.js 16 + Supabase + SpiritGarden）
 
 对照来源：代码库、`docs/product/` PRD、`docs/superpowers/` 设计与计划、`scripts/README.md`、工程规范 C4。
