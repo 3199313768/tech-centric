@@ -10,6 +10,7 @@ interface WorkflowTopbarProps {
   notice: string | null
   issueCount: number
   errorCount: number
+  draft: boolean
   mode: WorkbenchMode
   inspectorOpen: boolean
   onRetrySave: () => void
@@ -20,7 +21,7 @@ interface WorkflowTopbarProps {
 }
 
 /** 工作台顶栏：标题、保存态、模式切换和命令/属性面板入口。 */
-export function WorkflowTopbar({ name, saveLabel, saveError, notice, issueCount, errorCount, mode, inspectorOpen, onRetrySave, onChangeMode, onOpenHealth, onTogglePalette, onToggleInspector }: WorkflowTopbarProps) {
+export function WorkflowTopbar({ name, saveLabel, saveError, notice, issueCount, errorCount, draft, mode, inspectorOpen, onRetrySave, onChangeMode, onOpenHealth, onTogglePalette, onToggleInspector }: WorkflowTopbarProps) {
   return (
     <header className="sg-workflow-topbar">
       <div className="sg-workflow-topbar__identity">
@@ -38,7 +39,16 @@ export function WorkflowTopbar({ name, saveLabel, saveError, notice, issueCount,
         </div>
       </div>
       <div className="sg-workflow-topbar__actions">
-        {issueCount > 0 ? (
+        {draft ? (
+          <button
+            type="button"
+            className="sg-workflow-health-pill sg-workflow-health-pill--draft"
+            onClick={onOpenHealth}
+            title="查看空白草稿的初始化引导"
+          >
+            空白草稿 · 待初始化
+          </button>
+        ) : issueCount > 0 ? (
           <button
             type="button"
             className={`sg-workflow-health-pill${errorCount > 0 ? ' sg-workflow-health-pill--error' : ''}`}

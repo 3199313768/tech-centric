@@ -1,6 +1,6 @@
 'use client'
 
-import { Copy, Plus, Search, Trash2 } from 'lucide-react'
+import { Copy, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { WORKFLOW_NODE_GROUPS } from '@/features/studio/workflows/catalog'
 import { WORKFLOW_TEMPLATES } from '@/features/studio/workflows/library'
@@ -53,6 +53,8 @@ export function WorkflowSidebar({
   const [renameValue, setRenameValue] = useState('')
   const [nodeQuery, setNodeQuery] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  /** 防止 Enter / Esc 提交后，随后的 blur 又把同一次重命名执行一遍。 */
+  const renameSettledRef = useRef(false)
 
   /** WAI-ARIA tabs 键盘约定：左右方向键切换，Home/End 跳到首尾。 */
   const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -73,12 +75,25 @@ export function WorkflowSidebar({
 
   const beginRename = (workflow: WorkflowDocument) => {
     if (readOnly) return
+    renameSettledRef.current = false
     setRenamingId(workflow.id)
     setRenameValue(workflow.name)
   }
 
+  /** 回车或失焦提交；空名称视为取消，避免把流程改成空白。 */
   const finishRename = () => {
-    if (renamingId && renameValue.trim()) onRenameWorkflow(renamingId, renameValue.trim())
+    if (renameSettledRef.current) return
+    renameSettledRef.current = true
+    const nextName = renameValue.trim()
+    if (renamingId && nextName) onRenameWorkflow(renamingId, nextName)
+    setRenamingId(null)
+    setRenameValue('')
+  }
+
+  /** Esc 只退出编辑，不写回；随后的 blur 会被 renameSettledRef 拦掉。 */
+  const cancelRename = () => {
+    if (renameSettledRef.current) return
+    renameSettledRef.current = true
     setRenamingId(null)
     setRenameValue('')
   }
@@ -121,14 +136,28 @@ export function WorkflowSidebar({
           <div className="sg-workflow-list">
             {workflows.map((workflow) => (
               <div key={workflow.id} className={`sg-workflow-list__item${activeWorkflowId === workflow.id ? ' sg-workflow-list__item--active' : ''}`}>
-                {renamingId === workflow.id ? <input autoFocus className="sg-workflow-list__rename" value={renameValue} aria-label="流程名称" onChange={(event) => setRenameValue(event.target.value)} onBlur={finishRename} onKeyDown={(event) => { if (event.key === 'Enter') finishRename(); if (event.key === 'Escape') { setRenamingId(null); setRenameValue('') } }} /> : <button type="button" className="sg-workflow-list__select" onClick={() => onSelectWorkflow(workflow.id)} aria-current={activeWorkflowId === workflow.id ? 'page' : undefined}>{workflow.name}</button>}
-                {activeWorkflowId === workflow.id ? (
-                  <span className="sg-workflow-list__actions">
-                    <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`重命名流程：${workflow.name}`} title="重命名流程" disabled={readOnly} onClick={() => beginRename(workflow)}>Aa</button>
-                    <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`复制流程：${workflow.name}`} title="复制流程" disabled={readOnly} onClick={() => onDuplicateWorkflow(workflow.id)}><Copy aria-hidden size={13} /></button>
-                    <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`删除流程：${workflow.name}`} title="删除流程" disabled={readOnly} onClick={() => onDeleteWorkflow(workflow.id)}><Trash2 aria-hidden size={13} /></button>
-                  </span>
-                ) : null}
+                {renamingId === workflow.id ? (
+                  <input
+                    autoFocus
+                    className="sg-workflow-list__rename"
+                    value={renameValue}
+                    aria-label="流程名称"
+                    onFocus={(event) => event.currentTarget.select()}
+                    onChange={(event) => setRenameValue(event.target.value)}
+                    onBlur={finishRename}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') { event.preventDefault(); finishRename() }
+                      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelRename() }
+                    }}
+                  />
+                ) : (
+                  <button type="button" className="sg-workflow-list__select" onClick={() => onSelectWorkflow(workflow.id)} aria-current={activeWorkflowId === workflow.id ? 'page' : undefined}>{workflow.name}</button>
+                )}
+                <span className="sg-workflow-list__actions">
+                  <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`重命名流程：${workflow.name}`} title="重命名流程（Enter 确认 / Esc 取消）" disabled={readOnly} onClick={() => beginRename(workflow)}><Pencil aria-hidden size={12} /></button>
+                  <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`复制流程：${workflow.name}`} title="复制流程" disabled={readOnly} onClick={() => onDuplicateWorkflow(workflow.id)}><Copy aria-hidden size={13} /></button>
+                  <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`删除流程：${workflow.name}`} title="删除流程" disabled={readOnly} onClick={() => onDeleteWorkflow(workflow.id)}><Trash2 aria-hidden size={13} /></button>
+                </span>
               </div>
             ))}
           </div>

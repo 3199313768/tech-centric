@@ -21,6 +21,9 @@ const generateSource = readFileSync('src/features/admin/components/workflows/Wor
 const topbarSource = readFileSync('src/features/admin/components/workflows/WorkflowTopbar.tsx', 'utf8')
 const mobileTabsSource = readFileSync('src/features/admin/components/workflows/WorkflowMobileTabs.tsx', 'utf8')
 const deleteDialogSource = readFileSync('src/features/admin/components/workflows/WorkflowDeleteDialog.tsx', 'utf8')
+const importDialogSource = readFileSync('src/features/admin/components/workflows/WorkflowImportDialog.tsx', 'utf8')
+const settingsSource = readFileSync('src/features/admin/components/workflows/WorkflowSettingsInspector.tsx', 'utf8')
+const transferSource = readFileSync('src/features/studio/workflows/transfer.ts', 'utf8')
 const workbenchSources = `${componentSource}\n${sidebarSource}\n${inspectorSource}\n${canvasSource}\n${nodeSource}\n${healthSource}\n${commandSource}\n${minimapSource}\n${generateSource}\n${topbarSource}\n${mobileTabsSource}\n${deleteDialogSource}`
 
 describe('admin workflow entry', () => {
@@ -142,5 +145,40 @@ describe('admin workflow entry', () => {
     for (const sourcePart of [sidebarSource, inspectorSource, canvasSource, nodeSource]) {
       expect(sourcePart).not.toContain('@oxygen-design/')
     }
+  })
+
+  it('keeps the cold-start and run-readiness affordances', () => {
+    for (const label of ['空白草稿', '添加「开始」节点', '载入示例', '运行前置检查', '新建副本', '覆盖现有流程']) {
+      expect(`${workbenchSources}\n${importDialogSource}`).toContain(label)
+    }
+    expect(componentSource).toContain('createBlankWorkflow')
+    expect(componentSource).toContain('getWorkflowRunReadiness')
+    expect(componentSource).toContain('settingsFocusRequest')
+    expect(componentSource).toContain('WorkflowImportDialog')
+    expect(healthSource).toContain('sg-workflow-health--draft')
+    expect(healthSource).toContain('onAddStartNode')
+  })
+
+  it('copies input placeholders and supports keyboard-safe rename', () => {
+    expect(settingsSource).toContain('writeClipboard')
+    expect(settingsSource).toContain('copyToken')
+    expect(settingsSource).toContain('sg-workflow-settings__copy')
+    expect(settingsSource).toContain('focusRequest')
+    expect(settingsSource).toContain('sg-workflow-field--focus')
+
+    expect(sidebarSource).toContain('renameSettledRef')
+    expect(sidebarSource).toContain('cancelRename')
+    expect(sidebarSource).toContain("event.key === 'Enter'")
+    expect(sidebarSource).toContain("event.key === 'Escape'")
+    expect(sidebarSource).not.toContain('>Aa<')
+  })
+
+  it('exports metadata and resolves import conflicts explicitly', () => {
+    expect(transferSource).toContain('exportedAt')
+    expect(transferSource).toContain('WORKFLOW_EXPORT_SOURCE')
+    expect(transferSource).toContain('findWorkflowImportConflicts')
+    expect(transferSource).toContain('mergeWorkflowImport')
+    expect(importDialogSource).toContain("onResolve('copy')")
+    expect(importDialogSource).toContain("onResolve('overwrite')")
   })
 })

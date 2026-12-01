@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addEdge, addNode, createWorkflow, getRunBlockReason, removeEdge, removeNodes, updateEdgeLabel, updateNode } from './graph'
+import { addEdge, addNode, createBlankWorkflow, createWorkflow, getRunBlockReason, removeEdge, removeNodes, updateEdgeLabel, updateNode } from './graph'
 
 const first = addNode(createWorkflow('Fixture'), { kind: 'thinking', subtype: 'question', title: 'Question', position: { x: 0, y: 0 } })
 const fixtureWorkflow = updateNode(first, first.nodes[0].id, { execution: { mode: 'disabled' } })
@@ -29,6 +29,14 @@ describe('workflow graph mutations', () => {
     const workflow = addNode(createWorkflow('Fixture'), { kind: 'control', subtype: 'end', title: '结束', position: { x: 0, y: 0 } })
     expect(workflow.nodes[0].inputs).toHaveLength(1)
     expect(workflow.nodes[0].outputs).toEqual([])
+  })
+
+  it('seeds a blank workflow with an entry start node', () => {
+    const workflow = createBlankWorkflow('新流程')
+    expect(workflow.name).toBe('新流程')
+    expect(workflow.nodes).toHaveLength(1)
+    expect(workflow.nodes[0]).toMatchObject({ kind: 'control', subtype: 'start', title: '开始' })
+    expect(workflow.settings.entryNodeId).toBe(workflow.nodes[0].id)
   })
 
   it('updates and clears edge labels', () => {

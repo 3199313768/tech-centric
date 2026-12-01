@@ -10560,3 +10560,283 @@ html.sg-spirit-cursor-active body .sg-admin [contenteditable='true'] { cursor: t
     display: block;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   2026-12 流程工作台交互优化
+   - 空白草稿：去掉红色阻断，改成初始化引导
+   - 检查项：错误 / 提醒 / 草稿三种语气，点击可定位
+   - 运行输入：占位符一键复制
+   - 运行前置检查：可操作的提示条
+   - 导入冲突：新建副本 / 覆盖的明确选择
+   --------------------------------------------------------------------------- */
+
+.sg-workflow-health {
+  border-color: color-mix(in srgb, var(--sg-ink) 14%, transparent);
+  background: color-mix(in srgb, var(--sg-parchment) 30%, transparent);
+}
+
+.sg-workflow-health--warn {
+  border-color: color-mix(in srgb, var(--sg-accent-gold) 34%, transparent);
+  background: color-mix(in srgb, var(--sg-accent-gold) 8%, transparent);
+}
+
+.sg-workflow-health--error {
+  border-color: color-mix(in srgb, var(--sg-workflow-error) 22%, transparent);
+  background: color-mix(in srgb, var(--sg-workflow-error) 7%, transparent);
+}
+
+.sg-workflow-health--draft {
+  padding: 0.8rem;
+  border: 1px dashed color-mix(in srgb, var(--sg-ink) 22%, transparent);
+  background: color-mix(in srgb, var(--sg-parchment) 38%, var(--sg-cream));
+}
+
+.sg-workflow-health__draft-text {
+  margin: 0;
+  color: var(--sg-ink);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.sg-workflow-health__draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
+.sg-workflow-health__draft-actions .sg-btn {
+  min-height: 1.9rem;
+  padding: 0 0.55rem;
+  font-size: 0.7rem;
+}
+
+.sg-workflow-health__item--warning {
+  color: var(--sg-ink);
+}
+
+.sg-workflow-health-pill--draft {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--sg-ink) 24%, transparent);
+  color: var(--sg-ink);
+  background: color-mix(in srgb, var(--sg-parchment) 44%, transparent);
+}
+
+.sg-workflow-field--focus {
+  border-radius: 0.35rem;
+  outline: 2px solid color-mix(in srgb, var(--sg-accent-gold) 72%, transparent);
+  outline-offset: 4px;
+  background: color-mix(in srgb, var(--sg-accent-gold) 8%, transparent);
+  animation: sg-workflow-field-focus 1.2s ease-out;
+}
+
+@keyframes sg-workflow-field-focus {
+  from { background: color-mix(in srgb, var(--sg-accent-gold) 22%, transparent); }
+  to { background: color-mix(in srgb, var(--sg-accent-gold) 8%, transparent); }
+}
+
+.sg-workflow-settings__token {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.sg-workflow-settings__token code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 0.18rem 0.32rem;
+  border-radius: 0.2rem;
+  color: var(--sg-ink);
+  background: color-mix(in srgb, var(--sg-ink) 6%, transparent);
+  font-size: 0.66rem;
+}
+
+.sg-workflow-settings__copy {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.22rem;
+  min-height: 1.7rem;
+  padding: 0 0.42rem;
+  border: 1px solid color-mix(in srgb, var(--sg-ink) 14%, transparent);
+  border-radius: 0.25rem;
+  color: var(--sg-ink);
+  background: var(--sg-cream);
+  cursor: pointer;
+  font-size: 0.66rem;
+}
+
+.sg-workflow-settings__copy:hover,
+.sg-workflow-settings__copy:focus-visible {
+  border-color: var(--sg-green-mid);
+  color: var(--sg-ink-strong);
+}
+
+.sg-workflow-settings__copy[data-copied='true'] {
+  border-color: color-mix(in srgb, var(--sg-green-mid) 46%, transparent);
+  color: var(--sg-green-deep);
+  background: color-mix(in srgb, var(--sg-green-light) 24%, var(--sg-cream));
+}
+
+.sg-workflow-settings__copy-error {
+  margin: 0 0 0.5rem;
+  color: var(--sg-workflow-error);
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+.sg-workflow-player__prereq {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--sg-accent-gold) 34%, transparent);
+  border-left: 3px solid var(--sg-accent-gold);
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--sg-accent-gold) 8%, var(--sg-cream));
+}
+
+.sg-workflow-player__prereq--pulse {
+  animation: sg-workflow-prereq-pulse 720ms ease-out;
+}
+
+@keyframes sg-workflow-prereq-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sg-accent-gold) 42%, transparent); }
+  100% { box-shadow: 0 0 0 0.6rem transparent; }
+}
+
+.sg-workflow-player__prereq-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  color: var(--sg-ink-strong);
+  font-size: 0.78rem;
+}
+
+.sg-workflow-player__prereq-head span {
+  color: var(--sg-ink);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+
+.sg-workflow-player__prereq-list {
+  display: grid;
+  gap: 0.45rem;
+  max-height: 11rem;
+  margin: 0.55rem 0 0;
+  padding: 0 0.15rem 0 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.sg-workflow-player__prereq-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+  color: var(--sg-ink);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.sg-workflow-player__prereq-item > span {
+  min-width: 0;
+}
+
+.sg-workflow-player__prereq-action {
+  flex: 0 0 auto;
+  min-height: 1.8rem;
+  padding: 0 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--sg-ink) 16%, transparent);
+  border-radius: 0.28rem;
+  color: var(--sg-ink-strong);
+  background: var(--sg-cream);
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 0.68rem;
+}
+
+.sg-workflow-player__prereq-action:hover,
+.sg-workflow-player__prereq-action:focus-visible {
+  border-color: var(--sg-accent-gold);
+  background: color-mix(in srgb, var(--sg-accent-gold) 12%, var(--sg-cream));
+}
+
+.sg-workflow-import__conflicts {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sg-workflow-import__conflict {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--sg-ink) 12%, transparent);
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--sg-parchment) 34%, transparent);
+  font-size: 0.76rem;
+}
+
+.sg-workflow-import__conflict strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--sg-ink-strong);
+}
+
+.sg-workflow-import__reason {
+  flex: 0 0 auto;
+  color: var(--sg-workflow-error, var(--sg-accent-rose));
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.sg-workflow-import__more {
+  margin: 0.45rem 0 0;
+  color: var(--sg-ink);
+  font-size: 0.72rem;
+  opacity: 0.82;
+}
+
+/* 列表操作按钮：默认克制，悬停/聚焦时再完整显现；当前流程保留低透明度提示。 */
+.sg-workflow-list__actions {
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+
+.sg-workflow-list__item:hover .sg-workflow-list__actions,
+.sg-workflow-list__item:focus-within .sg-workflow-list__actions {
+  opacity: 1;
+}
+
+.sg-workflow-list__item--active .sg-workflow-list__actions {
+  opacity: 0.68;
+}
+
+.sg-workflow-list__item--active:hover .sg-workflow-list__actions,
+.sg-workflow-list__item--active:focus-within .sg-workflow-list__actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .sg-workflow-list__actions {
+    opacity: 0;
+  }
+
+  .sg-workflow-list__item--active .sg-workflow-list__actions,
+  .sg-workflow-list__item:focus-within .sg-workflow-list__actions {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-workflow-field--focus,
+  .sg-workflow-player__prereq--pulse {
+    animation: none;
+  }
+}

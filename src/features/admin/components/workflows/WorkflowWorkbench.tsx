@@ -2,23 +2,25 @@
 
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Button } from '@oxygen-design/ui'
-import { addNode, duplicateWorkflow, removeEdge, removeNodes, updateEdgeLabel, updateNode } from '@/features/studio/workflows/graph'
-import { createEmptyWorkflow } from '@/features/studio/workflows/normalize'
+import { addEdge, addNode, createBlankWorkflow, duplicateWorkflow, removeEdge, removeNodes, updateEdgeLabel, updateNode } from '@/features/studio/workflows/graph'
 import { createTemplateWorkflow } from '@/features/studio/workflows/library'
 import { removeWorkflowRun, saveWorkflowRuns } from '@/features/studio/workflows/runs'
 import { executeWorkflowNode } from '@/features/studio/workflows/client/execution'
 import { advanceWorkflowAsync, cancelWorkflow, failWorkflowRun, followWorkflowError, resolveWaiting, retryWorkflowNode, startWorkflow, type WorkflowAsyncStatus } from '@/features/studio/workflows/runtime'
+import { getWorkflowRunReadiness, type WorkflowRunBlocker } from '@/features/studio/workflows/runReadiness'
 import type { WorkflowCanvasMetadata, WorkflowDocument, WorkflowNode, WorkflowNodeKind, WorkflowRun, WorkflowRunMetadata, WorkflowValue, WorkflowValueMap } from '@/features/studio/workflows/types'
 import { validateWorkflow, type WorkflowIssue } from '@/features/studio/workflows/validation'
 import { WorkflowCommandPalette, type WorkflowCommand } from './WorkflowCommandPalette'
 import { WorkflowDeleteDialog } from './WorkflowDeleteDialog'
 import { WorkflowGenerateDialog } from './WorkflowGenerateDialog'
+import { WorkflowImportDialog } from './WorkflowImportDialog'
 import { WorkflowInspector, type WorkflowMetaPatch } from './WorkflowInspector'
 import { WorkflowCanvas } from './WorkflowCanvas'
 import { WorkflowMobileTabs } from './WorkflowMobileTabs'
 import { WorkflowPlayer } from './WorkflowPlayer'
 import { WorkflowSidebar, type WorkflowRailTab } from './WorkflowSidebar'
 import { WorkflowTopbar } from './WorkflowTopbar'
+import type { WorkflowSettingsFocusRequest } from './WorkflowSettingsInspector'
 import { useWorkflowHistory } from './useWorkflowHistory'
 import { useWorkflowPersistence } from './useWorkflowPersistence'
 import { useWorkflowShortcuts, type WorkbenchMode } from './useWorkflowShortcuts'
@@ -36,7 +38,7 @@ function reducer(state: WorkflowCanvasMetadata, action: WorkbenchAction): Workfl
   if (action.type === 'replace') return action.metadata
   if (action.type === 'add') return { ...state, activeWorkflowId: action.workflow.id, workflows: [...state.workflows, action.workflow] }
   const workflows = state.workflows.filter((workflow) => workflow.id !== action.workflowId)
-  const nextWorkflows = workflows.length > 0 ? workflows : [createEmptyWorkflow()]
+  const nextWorkflows = workflows.length > 0 ? workflows : [createBlankWorkflow()]
   const activeWorkflowId = state.activeWorkflowId === action.workflowId ? nextWorkflows[0].id : state.activeWorkflowId
   return { ...state, activeWorkflowId, workflows: nextWorkflows }
 }
@@ -64,6 +66,7 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
   const [notice, setNotice] = useState<string | null>(null)
   const [pendingDeleteWorkflow, setPendingDeleteWorkflow] = useState<WorkflowDocument | null>(null)
   const [executionStatus, setExecutionStatus] = useState<WorkflowAsyncStatus | null>(null)
+  const [settingsFocusRequest, setSettingsFocusRequest] = useState<WorkflowSettingsFocusRequest | null>(null)
 
   // 通知是瞬时的，保存态是持续的；两者分开，避免“已保存”被导入提示长期覆盖。
   useEffect(() => {
@@ -91,6 +94,10 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
   // eslint-disable-next-line react-hooks/exhaustive-deps -- validateWorkflow 不读 name/description/viewport
   const issues = useMemo(() => activeWorkflow ? validateWorkflow(activeWorkflow) : [], [activeWorkflow?.nodes, activeWorkflow?.edges, activeWorkflow?.inputs, activeWorkflow?.variables, activeWorkflow?.settings])
   const errorIssues = useMemo(() => issues.filter((issue) => issue.severity === 'error'), [issues])
+  const isEmptyDraft = !activeWorkflow || activeWorkflow.nodes.length === 0
+  // 运行前置条件只回答“点击运行会不会立刻失败”，并附带可操作的修复动作。
+  const runReadiness = useMemo(() => activeWorkflow ? getWorkflowRunReadiness(activeWorkflow, issues) : null, [activeWorkflow, issues])
+  const runBlockers = runReadiness?.blockers ?? []
   const activeRun = runMetadata.runs.find((run) => run.id === selectedRunId) ?? null
   const recoverableRuns = activeWorkflow ? runMetadata.runs.filter((run) => run.workflowId === activeWorkflow.id && (run.status === 'running' || run.status === 'waiting')) : []
   const workflowRuns = activeWorkflow ? runMetadata.runs.filter((run) => run.workflowId === activeWorkflow.id) : []
@@ -136,9 +143,12 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
   const updateActiveWorkflow = (workflow: WorkflowDocument) => applyMetadata({ ...metadataRef.current, workflows: metadataRef.current.workflows.map((item) => item.id === workflow.id ? workflow : item) })
   const createWorkflow = () => {
     if (readOnly) return
-    applyAction({ type: 'add', workflow: createEmptyWorkflow(`我的流程 ${metadataRef.current.workflows.length + 1}`) })
+    const workflow = createBlankWorkflow(`我的流程 ${metadataRef.current.workflows.length + 1}`)
+    applyAction({ type: 'add', workflow }, '已创建空白流程并放入「开始」节点；选择任意节点会自动接在开始后面。')
     clearSelection()
-    setMobileView('canvas')
+    // 直接切到节点面板，减少“空白画布 → 找到节点入口”的一次跳转。
+    setRailTab('nodes')
+    setMobileView('rail')
   }
   const createFromTemplate = (templateId: string) => {
     if (readOnly) return
@@ -152,7 +162,14 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     setMobileView('canvas')
   }
 
-  const { handleExportWorkflow, handleExportAllWorkflows, handleImportWorkflow } = useWorkflowTransfer({
+  const {
+    handleExportWorkflow,
+    handleExportAllWorkflows,
+    handleImportWorkflow,
+    pendingImport,
+    resolveImportConflict,
+    cancelImportConflict,
+  } = useWorkflowTransfer({
     readOnly,
     getMetadata: () => metadataRef.current,
     getActiveWorkflow: () => activeWorkflow ?? null,
@@ -208,10 +225,16 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     })
   }
 
+  const announceRunBlocked = (blockers: WorkflowRunBlocker[]) => {
+    const first = blockers[0]
+    if (!first) return
+    setNotice(`暂时无法运行：${first.message}${blockers.length > 1 ? `（共 ${blockers.length} 项待处理）` : ''}`)
+  }
+
   const handleStartRun = (inputs: WorkflowValueMap) => {
     if (!activeWorkflow) return
-    if (errorIssues.length > 0) {
-      setNotice(errorIssues[0].message)
+    if (runBlockers.length > 0) {
+      announceRunBlocked(runBlockers)
       return
     }
     const started = startWorkflow(activeWorkflow, inputs)
@@ -263,19 +286,46 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     executeRun(branched, activeWorkflow)
   }
 
-  const handleAddNode = (kind: WorkflowNodeKind, subtype: string, title: string) => {
-    if (readOnly || !activeWorkflow) return
-    const next = addNode(activeWorkflow, { kind, subtype, title, position: { x: 80 + activeWorkflow.nodes.length * 28, y: 100 + activeWorkflow.nodes.length * 22 } })
+  /**
+   * 真正的节点落图逻辑，不检查 readOnly。
+   * 供普通编辑与「运行前置检查 → 添加开始节点」共用；后者会先切回编辑模式。
+   */
+  const appendNode = (kind: WorkflowNodeKind, subtype: string, title: string) => {
+    if (!activeWorkflow) return
+    const lastNode = activeWorkflow.nodes[activeWorkflow.nodes.length - 1]
+    const position = lastNode
+      ? { x: lastNode.position.x, y: lastNode.position.y + 170 }
+      : { x: 240, y: 60 }
+    let next = addNode(activeWorkflow, { kind, subtype, title, position })
+    const added = next.nodes[next.nodes.length - 1]
+    const startNode = activeWorkflow.nodes.find((node) => node.kind === 'control' && node.subtype === 'start')
+    // 新建空白流程只剩一个开始节点时，把第一个新节点自动接上去，省掉一次手动拖线。
+    const shouldAutoConnect = startNode
+      && (kind !== 'control' || subtype !== 'start')
+      && activeWorkflow.nodes.length === 1
+      && activeWorkflow.edges.length === 0
+      && activeWorkflow.settings.entryNodeId === startNode.id
+      && added.inputs.length > 0
+      && startNode.outputs.length > 0
+    if (shouldAutoConnect) {
+      next = addEdge(next, { nodeId: startNode.id, portId: startNode.outputs[0].id }, { nodeId: added.id, portId: added.inputs[0].id })
+    }
     updateActiveWorkflow(next)
     setSelectedEdgeId(null)
-    setSelectedNodeIds([next.nodes[next.nodes.length - 1].id])
+    setSelectedNodeIds([added.id])
     setMobileView('canvas')
+  }
+
+  const handleAddNode = (kind: WorkflowNodeKind, subtype: string, title: string) => {
+    if (readOnly) return
+    appendNode(kind, subtype, title)
   }
 
   const handleRename = (workflowId: string, name: string) => {
     if (readOnly) return
     const workflow = metadataRef.current.workflows.find((item) => item.id === workflowId)
-    if (workflow) updateActiveWorkflow({ ...workflow, name, updatedAt: new Date().toISOString() })
+    // 名称没变就不写状态，避免一次失焦也产生保存/撤销记录。
+    if (workflow && workflow.name !== name) updateActiveWorkflow({ ...workflow, name, updatedAt: new Date().toISOString() })
   }
 
   const handleDuplicate = (workflowId: string) => {
@@ -364,6 +414,25 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     setNotice('已删除运行记录。')
   }
 
+  /** 打开右侧属性面板；窄屏时直接切到属性视图，保证定位结果可见。 */
+  const revealInspector = () => {
+    setInspectorOpen(true)
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1100px)').matches) {
+      setMobileView('inspector')
+    }
+  }
+
+  const clearSelection = () => {
+    setSelectedNodeIds([])
+    setSelectedEdgeId(null)
+  }
+
+  const focusEntrySetting = () => {
+    clearSelection()
+    revealInspector()
+    setSettingsFocusRequest({ target: 'entry', nonce: Date.now() })
+  }
+
   const handleSelectIssue = (issue: WorkflowIssue) => {
     if (mode === 'run' && executionStatus) {
       setNotice('运行进行中，结束后再定位问题。')
@@ -373,18 +442,59 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     if (issue.nodeId) {
       setSelectedEdgeId(null)
       setSelectedNodeIds([issue.nodeId])
+      revealInspector()
       return
     }
     if (issue.edgeId) {
       handleSelectEdge(issue.edgeId)
+      revealInspector()
       return
     }
+    if (issue.code === 'missing-entry') {
+      focusEntrySetting()
+      setNotice('请在「流程设置」中选择入口节点。')
+      return
+    }
+    revealInspector()
     setNotice(issue.message)
   }
 
-  const clearSelection = () => {
-    setSelectedNodeIds([])
-    setSelectedEdgeId(null)
+  /** 点击顶栏「运行」时先说明缺什么，再切到运行面板展示完整的前置检查。 */
+  const handleChangeMode = (nextMode: WorkbenchMode) => {
+    if (nextMode === 'run' && runBlockers.length > 0) {
+      setNotice(`运行前还需处理 ${runBlockers.length} 项：${runBlockers[0].message}`)
+    }
+    changeMode(nextMode)
+  }
+
+  /** 运行前置检查里的「去处理」：先回到编辑模式，再定位到对应节点或设置项。 */
+  const handleFixRunBlocker = (blocker: WorkflowRunBlocker) => {
+    if (mode === 'run' && executionStatus) {
+      setNotice('运行进行中，结束后再处理前置条件。')
+      return
+    }
+    if (blocker.action === 'add-start') {
+      if (mode !== 'edit') changeMode('edit')
+      appendNode('control', 'start', '开始')
+      setNotice('已添加「开始」节点，并设为流程入口。')
+      return
+    }
+    if (blocker.action === 'open-settings') {
+      if (mode !== 'edit') changeMode('edit')
+      focusEntrySetting()
+      setNotice('请在「流程设置」中选择入口节点。')
+      return
+    }
+    if (blocker.action === 'select-node' && blocker.nodeId) {
+      if (mode !== 'edit') changeMode('edit')
+      setSelectedEdgeId(null)
+      setSelectedNodeIds([blocker.nodeId])
+      revealInspector()
+      return
+    }
+    if (mode !== 'edit') changeMode('edit')
+    revealInspector()
+    setNotice(blocker.message)
   }
 
   const togglePalette = () => setPaletteOpen((open) => !open)
@@ -431,7 +541,7 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
   }
 
   useWorkflowShortcuts({
-    modalOpen: paletteOpen || generateOpen || pendingDeleteWorkflow !== null,
+    modalOpen: paletteOpen || generateOpen || pendingDeleteWorkflow !== null || pendingImport !== null,
     mode,
     selectedNodeIds,
     selectedEdgeId,
@@ -461,7 +571,7 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
     changeMode('edit')
   }
 
-  const runReason = mode === 'run' && errorIssues.length > 0 ? errorIssues[0].message : null
+  const startBlockReason = runBlockers.length > 0 ? `还差 ${runBlockers.length} 项前置条件，处理后即可开始。` : null
   const saveLabel = saveState.error ? '保存失败，重试' : saveState.pending ? '保存中' : '已保存'
 
   return (
@@ -473,11 +583,12 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
         notice={notice}
         issueCount={issues.length}
         errorCount={errorIssues.length}
+        draft={isEmptyDraft}
         mode={mode}
         inspectorOpen={inspectorOpen}
         onRetrySave={() => saveCoordinator.retry()}
-        onChangeMode={changeMode}
-        onOpenHealth={() => { setInspectorOpen(true); setMobileView('inspector') }}
+        onChangeMode={handleChangeMode}
+        onOpenHealth={revealInspector}
         onTogglePalette={togglePalette}
         onToggleInspector={toggleInspector}
       />
@@ -533,14 +644,14 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
             />
           ) : (
             <div className="sg-workflow-empty-canvas">
-              <strong>从一个想法开始</strong>
-              <span>从侧栏选择节点，或载入一条完整示例流程。</span>
+              <strong>空白草稿</strong>
+              <span>先添加一个「开始」节点，或载入示例流程 / 让 AI 生成一条完整流程。</span>
               <div className="sg-workflow-empty-canvas__actions">
-                <Button type="button" onClick={createWorkflow} disabled={readOnly}>新建空白流程</Button>
+                <Button type="button" onClick={() => appendNode('control', 'start', '开始')} disabled={readOnly}>添加「开始」节点</Button>
                 <Button type="button" variant="secondary" onClick={() => createFromTemplate('content')} disabled={readOnly}>载入示例流程</Button>
                 <Button type="button" variant="secondary" onClick={() => setGenerateOpen(true)} disabled={readOnly}>AI 生成</Button>
               </div>
-              {readOnly ? <span className="sg-workflow-empty-canvas__hint">切换到「编辑」后可以新建或生成流程。</span> : null}
+              {readOnly ? <span className="sg-workflow-empty-canvas__hint">切换到「编辑」后可以继续编排或生成流程。</span> : null}
             </div>
           )}
 
@@ -565,7 +676,10 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
                 canFollowErrorBranch={Boolean(activeRun?.currentNodeId && activeWorkflow.edges.some((edge) => edge.source.nodeId === activeRun.currentNodeId && edge.source.portId === 'error'))}
                 onRetryCurrentNode={handleRetryCurrentNode}
                 onFollowErrorBranch={handleFollowErrorBranch}
-                startBlockReason={runReason}
+                startBlockReason={startBlockReason}
+                startBlockers={runBlockers}
+                onFixBlocker={handleFixRunBlocker}
+                onStartBlocked={() => announceRunBlocked(runBlockers)}
               />
             </div>
           ) : null}
@@ -578,6 +692,7 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
               edge={selectedEdge}
               workflow={activeWorkflow ?? null}
               readOnly={readOnly}
+              focusRequest={settingsFocusRequest}
               onUpdateNode={handleUpdateNode}
               onUpdateWorkflow={handleUpdateWorkflowMeta}
               onUpdateEdge={handleUpdateEdge}
@@ -585,6 +700,9 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
               onDeleteEdge={handleDeleteEdge}
               issues={issues}
               onSelectIssue={handleSelectIssue}
+              onAddStartNode={() => { if (!readOnly) appendNode('control', 'start', '开始') }}
+              onLoadExample={() => createFromTemplate('content')}
+              onOpenGenerate={() => setGenerateOpen(true)}
             />
           ) : null}
         </div>
@@ -602,6 +720,7 @@ export function WorkflowWorkbench({ initialMetadata, initialRuns, userId }: Work
 
       <WorkflowCommandPalette open={paletteOpen} commands={paletteCommands} onClose={() => setPaletteOpen(false)} onRun={runPaletteCommand} />
       <WorkflowGenerateDialog open={generateOpen} onClose={() => setGenerateOpen(false)} onGenerated={handleGeneratedWorkflow} />
+      <WorkflowImportDialog pending={pendingImport} onCancel={cancelImportConflict} onResolve={resolveImportConflict} />
 
       <WorkflowDeleteDialog
         workflow={pendingDeleteWorkflow}

@@ -6,7 +6,9 @@ test('admin workflow workbench creates and edits a graph', async ({ page }) => {
   await page.getByRole('button', { name: '新建空白流程' }).first().click()
   await page.getByRole('tab', { name: '节点' }).click()
   await page.getByRole('button', { name: '问题' }).click()
-  await expect(page.locator('.sg-workflow-node')).toHaveCount(1)
+  // 新建空白流程会自动放入一个「开始」节点，点击节点后应共有 2 个节点。
+  await expect(page.locator('.sg-workflow-node')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: '选择节点：开始' })).toBeVisible()
   await expect(page.getByRole('status')).toContainText('已保存')
   await page.getByRole('button', { name: '预览' }).click()
   await expect(page.locator('.sg-workflow-canvas--readonly')).toBeVisible()

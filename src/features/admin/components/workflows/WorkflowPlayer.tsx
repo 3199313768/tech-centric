@@ -1,8 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CircleCheck, CircleX, Play, RotateCcw, Trash2 } from 'lucide-react'
 import { parseInputValue } from '@/features/studio/workflows/input'
+import type { WorkflowRunBlocker } from '@/features/studio/workflows/runReadiness'
 import { getRunProgress } from '@/features/studio/workflows/runtime'
 import type { WorkflowAsyncStatus } from '@/features/studio/workflows/runtime'
 import type { WorkflowDocument, WorkflowPort, WorkflowRun, WorkflowValue, WorkflowValueMap } from '@/features/studio/workflows/types'
@@ -26,6 +27,9 @@ interface WorkflowPlayerProps {
   onRetryCurrentNode: () => void
   onFollowErrorBranch: () => void
   startBlockReason: string | null
+  startBlockers: WorkflowRunBlocker[]
+  onFixBlocker: (blocker: WorkflowRunBlocker) => void
+  onStartBlocked: () => void
 }
 
 const RUN_STATUS_LABELS: Record<WorkflowRun['status'], string> = {
@@ -40,6 +44,13 @@ const HISTORY_STATUS_LABELS: Record<WorkflowRun['history'][number]['status'], st
   completed: '完成',
   waiting: '等待',
   failed: '失败',
+}
+
+const BLOCKER_ACTION_LABELS: Record<WorkflowRunBlocker['action'], string> = {
+  'add-start': '添加开始节点',
+  'open-settings': '设置入口',
+  'open-health': '查看检查项',
+  'select-node': '定位节点',
 }
 
 function formatValue(value: unknown): string {
@@ -58,14 +69,26 @@ function formatDuration(ms?: number): string {
   return `${(ms / 1000).toFixed(1)} s`
 }
 
-export function WorkflowPlayer({ workflow, run, runs, recoverableRuns, onSelectRun, onDeleteRun, onStart, onResolve, onResume, onCancel, onRetrySave, saveError, executionStatus, canFollowErrorBranch, canRetryCurrentNode, onRetryCurrentNode, onFollowErrorBranch, startBlockReason }: WorkflowPlayerProps) {
+export function WorkflowPlayer({ workflow, run, runs, recoverableRuns, onSelectRun, onDeleteRun, onStart, onResolve, onResume, onCancel, onRetrySave, saveError, executionStatus, canFollowErrorBranch, canRetryCurrentNode, onRetryCurrentNode, onFollowErrorBranch, startBlockReason, startBlockers, onFixBlocker, onStartBlocked }: WorkflowPlayerProps) {
   const [inputValue, setInputValue] = useState('')
   const [inputValues, setInputValues] = useState<Record<string, string>>({})
   const [inputError, setInputError] = useState<string | null>(null)
+  const [prereqPulse, setPrereqPulse] = useState(false)
+  const pulseTimerRef = useRef<number | null>(null)
   const progress = useMemo(() => run ? getRunProgress(run, workflow) : null, [run, workflow])
   const waiting = run?.waiting ?? null
   const isActive = run?.status === 'running' || run?.status === 'waiting'
   const isBusy = executionStatus !== null
+
+  useEffect(() => () => {
+    if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current)
+  }, [])
+
+  const pulsePrerequisite = () => {
+    setPrereqPulse(true)
+    if (pulseTimerRef.current !== null) window.clearTimeout(pulseTimerRef.current)
+    pulseTimerRef.current = window.setTimeout(() => setPrereqPulse(false), 900)
+  }
 
   const submitInput = () => {
     if (inputValue.trim()) onResolve(inputValue.trim())
@@ -81,6 +104,12 @@ export function WorkflowPlayer({ workflow, run, runs, recoverableRuns, onSelectR
 
   /** 收集运行输入；校验失败时停留在表单并说明原因。 */
   const startRun = () => {
+    // 前置条件不满足时先给出明确反馈，而不是悄悄禁用按钮或直接开始。
+    if (startBlockers.length > 0) {
+      pulsePrerequisite()
+      onStartBlocked()
+      return
+    }
     const values: WorkflowValueMap = {}
     for (const port of workflow.inputs) {
       const parsed = parseInputValue(port, valueFor(port))
@@ -131,7 +160,21 @@ export function WorkflowPlayer({ workflow, run, runs, recoverableRuns, onSelectR
       </div>
 
       {inputError ? <p className="sg-workflow-player__error" role="alert">{inputError}</p> : null}
-      {startBlockReason ? <p className="sg-workflow-player__error" role="alert">{startBlockReason}</p> : null}
+      {startBlockReason ? (
+        <div id="workflow-run-prereq" className={`sg-workflow-player__prereq${prereqPulse ? ' sg-workflow-player__prereq--pulse' : ''}`} role="alert">
+          <div className="sg-workflow-player__prereq-head"><strong>运行前置检查</strong><span>{startBlockReason}</span></div>
+          {startBlockers.length > 0 ? (
+            <ul className="sg-workflow-player__prereq-list">
+              {startBlockers.map((blocker, index) => (
+                <li className="sg-workflow-player__prereq-item" key={`${blocker.code}-${blocker.nodeId ?? index}`}>
+                  <span>{blocker.message}</span>
+                  <button type="button" className="sg-workflow-player__prereq-action" onClick={() => onFixBlocker(blocker)}>{BLOCKER_ACTION_LABELS[blocker.action]}</button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
 
       {runs.length > 0 ? (
         <details className="sg-workflow-player__history">
@@ -154,7 +197,7 @@ export function WorkflowPlayer({ workflow, run, runs, recoverableRuns, onSelectR
         <div className="sg-workflow-player__empty">
           <p>从流程入口开始一次新的运行，遇到人工节点时会暂停等待。</p>
           {renderInputs()}
-          <button type="button" className="sg-btn sg-btn--primary sg-workflow-player__start" onClick={startRun} disabled={isBusy || Boolean(startBlockReason)}><Play aria-hidden size={15} />开始运行</button>
+          <button type="button" className="sg-btn sg-btn--primary sg-workflow-player__start" onClick={startRun} disabled={isBusy} aria-describedby={startBlockReason ? 'workflow-run-prereq' : undefined}><Play aria-hidden size={15} />开始运行</button>
           {recoverableRuns.length > 0 ? <div className="sg-workflow-player__recoveries"><strong>可恢复运行</strong>{recoverableRuns.map((item) => <button type="button" className="sg-btn sg-btn--ghost" key={item.id} onClick={() => onResume(item.id)}>恢复运行 · {new Date(item.updatedAt).toLocaleString()}</button>)}</div> : null}
         </div>
       ) : (
@@ -190,7 +233,7 @@ export function WorkflowPlayer({ workflow, run, runs, recoverableRuns, onSelectR
           {run.status === 'failed' && canRetryCurrentNode && !isBusy ? <button type="button" className="sg-btn sg-btn--primary" onClick={onRetryCurrentNode}><RotateCcw aria-hidden size={15} />重试当前节点</button> : null}
           {run.status === 'failed' && canFollowErrorBranch && !isBusy ? <button type="button" className="sg-btn sg-btn--ghost" onClick={onFollowErrorBranch}>走错误分支</button> : null}
           {run.status === 'completed' || run.status === 'failed' || run.status === 'cancelled' ? renderInputs() : null}
-          {run.status === 'completed' || run.status === 'failed' || run.status === 'cancelled' ? <button type="button" className="sg-btn sg-btn--ghost" onClick={startRun} disabled={isBusy || Boolean(startBlockReason)}><RotateCcw aria-hidden size={15} />开始新运行</button> : null}
+          {run.status === 'completed' || run.status === 'failed' || run.status === 'cancelled' ? <button type="button" className="sg-btn sg-btn--ghost" onClick={startRun} disabled={isBusy} aria-describedby={startBlockReason ? 'workflow-run-prereq' : undefined}><RotateCcw aria-hidden size={15} />开始新运行</button> : null}
           {isActive ? <button type="button" className="sg-btn sg-btn--ghost" onClick={onCancel}>取消运行</button> : null}
           {run.error ? <p className="sg-workflow-player__error" role="alert">{run.error}</p> : null}
         </div>

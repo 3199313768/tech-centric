@@ -46,6 +46,22 @@ export function createWorkflow(name = '未命名流程'): WorkflowDocument {
   return createEmptyWorkflow(name)
 }
 
+/**
+ * 新建空白流程时先放入一个「开始」节点。
+ *
+ * 用户点「新建空白流程」的心理预期是“马上能画第一步”，而不是面对一张
+ * 什么都没有、且检查面板报错的画布。开始节点同时成为入口，后续添加的
+ * 第一个节点会由 Workbench 自动连到它后面（见 handleAddNode）。
+ */
+export function createBlankWorkflow(name = '未命名流程'): WorkflowDocument {
+  return addNode(createEmptyWorkflow(name), {
+    kind: 'control',
+    subtype: 'start',
+    title: '开始',
+    position: { x: 240, y: 60 },
+  })
+}
+
 export function addNode(workflow: WorkflowDocument, input: AddNodeInput): WorkflowDocument {
   const ports = createPorts(input.kind, input.subtype)
   const node: WorkflowNode = {
