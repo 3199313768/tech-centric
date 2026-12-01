@@ -1,14 +1,17 @@
+import { evaluateWorkflowCondition } from './conditions'
 import type {
   WorkflowDocument,
   WorkflowEdge,
   WorkflowNode,
   WorkflowRun,
+  WorkflowRunHistoryItem,
   WorkflowValue,
   WorkflowValueMap,
   WorkflowWaitingState,
 } from './types'
 
 const DEFAULT_MAX_STEPS = 100
+const SAFE_VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/
 
 export type WorkflowAsyncExecutionInput = {
   workflow: WorkflowDocument
@@ -19,7 +22,7 @@ export type WorkflowAsyncExecutionInput = {
 }
 
 export type WorkflowAsyncExecutionResult =
-  | { ok: true; output: WorkflowValue; variables: WorkflowValueMap }
+  | { ok: true; output: WorkflowValue; variables: WorkflowValueMap; usage?: { inputChars: number; outputChars: number } }
   | { ok: false; error: string; retryable: boolean }
 
 export type WorkflowAsyncExecutor = (input: WorkflowAsyncExecutionInput) => Promise<WorkflowAsyncExecutionResult>
@@ -56,9 +59,27 @@ function parseSelectOptions(node: WorkflowNode): Array<{ value: string; label: s
   return node.config.options.split(/[,\n]/).map((item) => item.trim()).filter(Boolean).map((item) => ({ value: item, label: item }))
 }
 
+function isAutoDecision(node: WorkflowNode): boolean {
+  return node.kind === 'control' && node.subtype === 'decision' && node.config.decisionMode === 'auto'
+}
+
+type AutoDecisionResult = { ok: true; portId: 'yes' | 'no' } | { ok: false; error: string }
+
+/** 自动判断：用 conditions 表达式决定走 yes 还是 no；表达式出错时给可定位的提示。 */
+function resolveAutoDecision(node: WorkflowNode, run: WorkflowRun): AutoDecisionResult | null {
+  if (!isAutoDecision(node)) return null
+  const expression = typeof node.config.condition === 'string' ? node.config.condition : ''
+  const result = evaluateWorkflowCondition(expression, { inputs: run.inputs, variables: run.variables, nodes: {} })
+  if (!result.ok) return { ok: false, error: `判断节点「${node.title}」条件执行失败：${result.error}` }
+  return { ok: true, portId: result.value ? 'yes' : 'no' }
+}
+
 function getWaitingState(node: WorkflowNode): WorkflowWaitingState | null {
   if (node.kind === 'control' && node.subtype === 'decision') {
-    return { nodeId: node.id, kind: 'select', prompt: node.description || '请选择下一条分支。', options: [{ value: 'yes', label: '是' }, { value: 'no', label: '否' }] }
+    if (isAutoDecision(node)) return null
+    const yesLabel = node.outputs.find((port) => port.id === 'yes')?.name.trim() || '是'
+    const noLabel = node.outputs.find((port) => port.id === 'no')?.name.trim() || '否'
+    return { nodeId: node.id, kind: 'select', prompt: node.description || '请选择下一条分支。', options: [{ value: 'yes', label: yesLabel }, { value: 'no', label: noLabel }] }
   }
   if (node.kind !== 'human') return null
   if (node.subtype === 'input') return { nodeId: node.id, kind: 'input', prompt: node.description || '请输入内容。' }
@@ -84,11 +105,28 @@ function getMaxRetries(node: WorkflowNode): number {
   return Math.min(2, Math.max(0, Math.floor(value.maxRetries)))
 }
 
-function appendHistory(run: WorkflowRun, nodeId: string, output?: WorkflowValueMap): WorkflowRun {
-  return {
-    ...run,
-    history: [...run.history, { nodeId, status: 'completed', ...(output ? { output } : {}), at: now() }],
+type HistoryDetails = {
+  status?: WorkflowRunHistoryItem['status']
+  output?: WorkflowValueMap
+  startedAt?: string
+  error?: string
+  usage?: { inputChars: number; outputChars: number }
+}
+
+function appendHistory(run: WorkflowRun, nodeId: string, details: HistoryDetails = {}): WorkflowRun {
+  const at = now()
+  const durationMs = details.startedAt ? Math.max(0, Date.parse(at) - Date.parse(details.startedAt)) : undefined
+  const item: WorkflowRunHistoryItem = {
+    nodeId,
+    status: details.status ?? 'completed',
+    ...(details.output ? { output: details.output } : {}),
+    at,
+    ...(details.startedAt ? { startedAt: details.startedAt } : {}),
+    ...(durationMs !== undefined && Number.isFinite(durationMs) ? { durationMs } : {}),
+    ...(details.error ? { error: details.error } : {}),
+    ...(details.usage ? { usage: details.usage } : {}),
   }
+  return { ...run, history: [...run.history, item] }
 }
 
 function routeToNext(run: WorkflowRun, workflow: WorkflowDocument, node: WorkflowNode, portId: string): WorkflowRun {
@@ -144,10 +182,22 @@ export function advanceWorkflow(run: WorkflowRun, workflow: WorkflowDocument, ma
       next = routed
       continue
     }
+    const autoDecision = resolveAutoDecision(node, next)
+    if (autoDecision) {
+      if (!autoDecision.ok) {
+        next = appendHistory(next, node.id, { status: 'failed', error: autoDecision.error, startedAt: now() })
+        return failRun(next, autoDecision.error)
+      }
+      next = appendHistory(next, node.id, { startedAt: now() })
+      const routed = routeToNext(next, workflow, node, autoDecision.portId)
+      if (routed.status === 'completed') return routed
+      next = routed
+      continue
+    }
     if (isExternalNode(node)) return failRun(next, `节点「${node.title}」需要第三阶段的外部执行能力。`)
     const waiting = getWaitingState(node)
     if (waiting) return withTimestamp(next, { status: 'waiting', waiting, error: null })
-    next = appendHistory(next, node.id)
+    next = appendHistory(next, node.id, { startedAt: now() })
     const routed = routeToNext(next, workflow, node, 'out')
     if (routed.status === 'completed') return routed
     next = routed
@@ -173,7 +223,20 @@ export async function advanceWorkflowAsync(
       next = routed
       continue
     }
+    const autoDecision = resolveAutoDecision(node, next)
+    if (autoDecision) {
+      if (!autoDecision.ok) {
+        next = appendHistory(next, node.id, { status: 'failed', error: autoDecision.error, startedAt: now() })
+        return failRun(next, autoDecision.error)
+      }
+      next = appendHistory(next, node.id, { startedAt: now() })
+      const routed = routeToNext(next, workflow, node, autoDecision.portId)
+      if (routed.status === 'completed') return routed
+      next = routed
+      continue
+    }
     if (isConfiguredAiNode(node)) {
+      const startedAt = now()
       const maxAttempts = getMaxRetries(node) + 1
       let result: WorkflowAsyncExecutionResult | null = null
       for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -181,18 +244,26 @@ export async function advanceWorkflowAsync(
         result = await execute({ workflow, run: next, node, attempt, signal: options.signal })
         if (result.ok || !result.retryable || attempt === maxAttempts) break
       }
-      if (!result || !result.ok) return failRun(next, result?.error ?? 'AI 执行失败。')
-      next = appendHistory(next, node.id, result.variables)
+      if (!result || !result.ok) {
+        const error = result?.error ?? 'AI 执行失败。'
+        next = appendHistory(next, node.id, { status: 'failed', error, startedAt })
+        return failRun(next, error)
+      }
+      next = appendHistory(next, node.id, { output: result.variables, startedAt, ...(result.usage ? { usage: result.usage } : {}) })
       next = withTimestamp(next, { variables: { ...next.variables, ...result.variables } })
       const routed = routeToNext(next, workflow, node, 'out')
       if (routed.status === 'completed') return routed
       next = routed
       continue
     }
-    if (isExternalNode(node)) return failRun(next, `节点「${node.title}」需要外部执行能力。`)
+    if (isExternalNode(node)) {
+      const error = `节点「${node.title}」需要外部执行能力。`
+      next = appendHistory(next, node.id, { status: 'failed', error, startedAt: now() })
+      return failRun(next, error)
+    }
     const waiting = getWaitingState(node)
     if (waiting) return withTimestamp(next, { status: 'waiting', waiting, error: null })
-    next = appendHistory(next, node.id)
+    next = appendHistory(next, node.id, { startedAt: now() })
     const routed = routeToNext(next, workflow, node, 'out')
     if (routed.status === 'completed') return routed
     next = routed
@@ -200,20 +271,23 @@ export async function advanceWorkflowAsync(
   return failRun(next, `流程超过 ${limit} 步数上限，可能存在未收敛的循环。`)
 }
 
-export function resolveWaiting(run: WorkflowRun, response: WorkflowValue): WorkflowRun {
+export function resolveWaiting(run: WorkflowRun, response: WorkflowValue, workflow?: WorkflowDocument): WorkflowRun {
   if (run.status !== 'waiting' || !run.waiting || !run.currentNodeId) return run
   const waiting = run.waiting
   if (waiting.kind === 'input' && response === null) return failRun(run, '输入不能为空。')
   if (waiting.kind === 'confirm' && typeof response !== 'boolean') return failRun(run, '确认节点需要布尔值响应。')
   if (waiting.kind === 'select' && (typeof response !== 'string' || !response.trim())) return failRun(run, '选择节点需要有效的选项。')
   if (waiting.options && (typeof response !== 'string' || !waiting.options.some((option) => option.value === response))) return failRun(run, '所选选项已失效，请重新选择。')
-  const nodeKey = waiting.nodeId
+  // 人工节点可以配置响应变量名；没配置时退回到节点 ID，保证旧运行仍可继续。
+  const waitingNode = workflow?.nodes.find((node) => node.id === waiting.nodeId)
+  const configuredName = waitingNode?.config.outputVariable
+  const variableName = typeof configuredName === 'string' && SAFE_VARIABLE_NAME.test(configuredName.trim()) ? configuredName.trim() : waiting.nodeId
   const nextPortId = waiting.kind === 'select' && typeof response === 'string' && (response === 'yes' || response === 'no') ? response : 'out'
-  return withTimestamp(appendHistory(run, waiting.nodeId, { [nodeKey]: response }), {
+  return withTimestamp(appendHistory(run, waiting.nodeId, { output: { [variableName]: response }, startedAt: run.updatedAt }), {
     status: 'running',
     waiting: null,
     nextPortId,
-    variables: { ...run.variables, [nodeKey]: response },
+    variables: { ...run.variables, [variableName]: response },
     error: null,
   })
 }

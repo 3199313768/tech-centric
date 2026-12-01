@@ -67,8 +67,8 @@ export function ResourceFormModal({
         onClick={(e) => e.stopPropagation()}
         className="sg-resource-form-panel"
         style={{
-          background: 'var(--color-bg)',
-          border: '1px solid var(--color-ai-card-border)',
+          background: 'var(--sg-surface-page)',
+          border: '1px solid var(--sg-border-subtle)',
           borderRadius: isMobile ? '16px 16px 0 0' : '16px',
           padding: modalPad,
           maxWidth: '420px',

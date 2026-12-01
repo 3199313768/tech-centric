@@ -15,11 +15,11 @@ export const RESOURCE_CATEGORY_ICONS: Record<string, string> = {
 }
 
 export const RESOURCE_CATEGORY_ACCENTS: Record<string, string> = {
-  all: '#2d5a27',
-  learning: 'var(--color-sky)',
-  ai: 'var(--color-highlight-gold)',
-  tools: 'var(--color-leaf-soft)',
-  design: 'var(--color-highlight-pink)',
+  all: 'var(--sg-accent)',
+  learning: 'var(--sg-accent-sky)',
+  ai: 'var(--sg-accent-gold)',
+  tools: 'var(--sg-accent-sage)',
+  design: 'var(--sg-accent-rose)',
   other: 'var(--sg-green-light)',
 }
 

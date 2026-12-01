@@ -70,12 +70,53 @@ describe('workflow runtime', () => {
     expect(resumed.variables).toMatchObject({ input: 'approved' })
   })
 
+  it('stores human responses under a configured variable name', () => {
+    const namedWorkflow: WorkflowDocument = { ...linearWorkflow, nodes: linearWorkflow.nodes.map((node) => node.id === 'input' ? { ...node, config: { outputVariable: 'user_input' } } : node) }
+    const waiting = advanceWorkflow(startWorkflow(namedWorkflow, {}), namedWorkflow)
+    expect(waiting.status).toBe('waiting')
+    const next = resolveWaiting(waiting, 'hello', namedWorkflow)
+    expect(next.variables.user_input).toBe('hello')
+    expect(next.history.at(-1)?.output).toEqual({ user_input: 'hello' })
+  })
+
   it('uses the selected yes/no output for a decision node', () => {
     const waiting = advanceWorkflow(startWorkflow(decisionWorkflow, {}), decisionWorkflow)
     expect(waiting.waiting?.options).toEqual([{ value: 'yes', label: '是' }, { value: 'no', label: '否' }])
     const next = advanceWorkflow(resolveWaiting(waiting, 'yes'), decisionWorkflow)
     expect(next.currentNodeId).toBe('yes-target')
     expect(next.status).toBe('completed')
+  })
+
+  it('routes an auto decision by evaluating its condition expression', () => {
+    const start = makeNode('start', 'control', 'start')
+    const decision = { ...makeNode('decision', 'control', 'decision', [{ id: 'yes', name: '是', dataType: 'boolean' }, { id: 'no', name: '否', dataType: 'boolean' }]), config: { decisionMode: 'auto', condition: 'inputs.score >= 3' } }
+    const yesTarget = makeNode('yes-target', 'control', 'end', [])
+    const noTarget = makeNode('no-target', 'control', 'end', [])
+    const workflow = makeWorkflow([start, decision, yesTarget, noTarget], [
+      { id: 'e1', source: { nodeId: 'start', portId: 'out' }, target: { nodeId: 'decision', portId: 'in' } },
+      { id: 'e2', source: { nodeId: 'decision', portId: 'yes' }, target: { nodeId: 'yes-target', portId: 'in' } },
+      { id: 'e3', source: { nodeId: 'decision', portId: 'no' }, target: { nodeId: 'no-target', portId: 'in' } },
+    ])
+
+    const yesRun = advanceWorkflow(startWorkflow(workflow, { score: 5 }), workflow)
+    expect(yesRun.status).toBe('completed')
+    expect(yesRun.history.map((item) => item.nodeId)).toContain('yes-target')
+    expect(yesRun.history.map((item) => item.nodeId)).not.toContain('no-target')
+
+    const noRun = advanceWorkflow(startWorkflow(workflow, { score: 1 }), workflow)
+    expect(noRun.status).toBe('completed')
+    expect(noRun.history.map((item) => item.nodeId)).toContain('no-target')
+
+    const brokenNode = { ...decision, config: { decisionMode: 'auto', condition: 'variables.missing == 1' } }
+    const broken = makeWorkflow([start, brokenNode, yesTarget, noTarget], [
+      { id: 'e1', source: { nodeId: 'start', portId: 'out' }, target: { nodeId: 'decision', portId: 'in' } },
+      { id: 'e2', source: { nodeId: 'decision', portId: 'yes' }, target: { nodeId: 'yes-target', portId: 'in' } },
+      { id: 'e3', source: { nodeId: 'decision', portId: 'no' }, target: { nodeId: 'no-target', portId: 'in' } },
+    ])
+    const failed = advanceWorkflow(startWorkflow(broken, { score: 1 }), broken)
+    expect(failed.status).toBe('failed')
+    expect(failed.error).toContain('变量路径不存在')
+    expect(failed.history.at(-1)).toMatchObject({ nodeId: 'decision', status: 'failed' })
   })
 
   it('blocks external providers without making a network call', () => {

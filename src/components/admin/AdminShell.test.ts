@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { readAllStyles } from '@/lib/styles/readAllStyles'
 
 const source = readFileSync('src/components/admin/AdminShell.tsx', 'utf8')
 const layoutSource = readFileSync('src/app/admin/layout.tsx', 'utf8')
-const styles = readFileSync('src/app/globals.css', 'utf8')
+const styles = readAllStyles()
 
 describe('admin shell navigation', () => {
   it('uses Oxygen shell and controls while preserving navigation behavior', () => {

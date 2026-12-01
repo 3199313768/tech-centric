@@ -24,8 +24,8 @@ export const keywordCategories = {
       '开源项目',
     ],
     style: {
-      color: 'var(--color-cyan)',
-      textShadow: '0 0 10px var(--color-cyan-glow)',
+      color: 'var(--sg-accent-strong)',
+      textShadow: '0 0 10px color-mix(in srgb, var(--sg-accent-strong) 36%, transparent)',
       fontWeight: 600,
     },
   },
@@ -44,16 +44,16 @@ export const keywordCategories = {
       '设计美感',
     ],
     style: {
-      color: 'var(--color-highlight-gold)',
-      textShadow: '0 0 8px var(--color-highlight-gold-glow)',
+      color: 'var(--sg-accent-gold)',
+      textShadow: '0 0 8px color-mix(in srgb, var(--sg-accent-gold) 24%, transparent)',
       fontWeight: 600,
     },
   },
   personal: {
     keywords: ['Oxygen', '氧气', '3-5年', '前端开发工程师'],
     style: {
-      color: 'var(--color-highlight-pink)',
-      textShadow: '0 0 10px var(--color-highlight-pink-glow)',
+      color: 'var(--sg-accent-rose)',
+      textShadow: '0 0 10px color-mix(in srgb, var(--sg-accent-rose) 22%, transparent)',
       fontWeight: 700,
       fontStyle: 'italic',
     },

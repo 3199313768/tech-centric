@@ -18,6 +18,19 @@ describe('advanceWorkflowAsync', () => {
     expect(statuses).toEqual(['executing', 'retrying'])
   })
 
+  it('records per-step duration, usage and failure details', async () => {
+    const workflow = makeWorkflow()
+    const succeeded = await advanceWorkflowAsync(startWorkflow(workflow, {}), workflow, async () => ({ ok: true, output: 'done', variables: { summary: 'done' }, usage: { inputChars: 12, outputChars: 3 } }))
+    expect(succeeded.history).toHaveLength(1)
+    expect(succeeded.history[0]).toMatchObject({ nodeId: 'ai', status: 'completed', usage: { inputChars: 12, outputChars: 3 } })
+    expect(succeeded.history[0].durationMs).toBeGreaterThanOrEqual(0)
+    expect(succeeded.history[0].startedAt).toBeTruthy()
+
+    const failed = await advanceWorkflowAsync(startWorkflow(workflow, {}), workflow, async () => ({ ok: false, error: 'AI 服务不可用', retryable: false }))
+    expect(failed.status).toBe('failed')
+    expect(failed.history[0]).toMatchObject({ nodeId: 'ai', status: 'failed', error: 'AI 服务不可用' })
+  })
+
   it('resets a failed AI node without replaying history and follows an explicit error edge', () => {
     const workflow = makeWorkflow()
     const failed = { ...startWorkflow(workflow, {}), status: 'failed' as const, error: 'temporary' }

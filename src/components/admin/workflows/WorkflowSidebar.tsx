@@ -1,62 +1,59 @@
 'use client'
 
-import { Copy, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { Copy, Plus, Search, Trash2 } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { WORKFLOW_NODE_GROUPS } from '@/lib/workflows/catalog'
+import { WORKFLOW_TEMPLATES } from '@/lib/workflows/library'
 import type { WorkflowDocument, WorkflowNodeKind } from '@/lib/workflows/types'
 
-const NODE_GROUPS: Array<{ label: string; items: Array<{ label: string; kind: WorkflowNodeKind; subtype: string }> }> = [
-  { label: '思维', items: [
-    { label: '问题', kind: 'thinking', subtype: 'question' },
-    { label: '分析', kind: 'thinking', subtype: 'analysis' },
-    { label: '结论', kind: 'thinking', subtype: 'conclusion' },
-  ] },
-  { label: '人工', items: [
-    { label: '人工确认', kind: 'human', subtype: 'approval' },
-    { label: '人工输入', kind: 'human', subtype: 'input' },
-    { label: '人工选择', kind: 'human', subtype: 'select' },
-  ] },
-  { label: 'AI', items: [
-    { label: 'AI 分析', kind: 'ai', subtype: 'analysis' },
-    { label: 'AI 生成', kind: 'ai', subtype: 'generate' },
-  ] },
-  { label: '系统', items: [
-    { label: 'API 调用', kind: 'system', subtype: 'http' },
-    { label: '数据', kind: 'system', subtype: 'data' },
-  ] },
-  { label: '控制', items: [
-    { label: '开始', kind: 'control', subtype: 'start' },
-    { label: '判断', kind: 'control', subtype: 'decision' },
-    { label: '循环', kind: 'control', subtype: 'loop' },
-  ] },
-]
+export type WorkflowRailTab = 'flows' | 'nodes' | 'templates'
 
 interface WorkflowSidebarProps {
   workflows: WorkflowDocument[]
   activeWorkflowId: string | null
+  readOnly: boolean
+  tab: WorkflowRailTab
+  onTabChange: (tab: WorkflowRailTab) => void
   onSelectWorkflow: (workflowId: string) => void
   onCreateWorkflow: () => void
+  onCreateTemplate: (templateId: string) => void
+  onImportWorkflow: (file: File) => void
+  onExportWorkflow: () => void
+  onExportAllWorkflows: () => void
   onRenameWorkflow: (workflowId: string, name: string) => void
   onDuplicateWorkflow: (workflowId: string) => void
   onDeleteWorkflow: (workflowId: string) => void
   onAddNode: (kind: WorkflowNodeKind, subtype: string, title: string) => void
-  onUnavailable: (message: string) => void
+  onOpenPalette: () => void
+  onOpenGenerate: () => void
 }
 
 export function WorkflowSidebar({
   workflows,
   activeWorkflowId,
+  readOnly,
+  tab,
+  onTabChange,
   onSelectWorkflow,
   onCreateWorkflow,
+  onCreateTemplate,
+  onImportWorkflow,
+  onExportWorkflow,
+  onExportAllWorkflows,
   onRenameWorkflow,
   onDuplicateWorkflow,
   onDeleteWorkflow,
   onAddNode,
-  onUnavailable,
+  onOpenPalette,
+  onOpenGenerate,
 }: WorkflowSidebarProps) {
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
+  const [nodeQuery, setNodeQuery] = useState('')
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const beginRename = (workflow: WorkflowDocument) => {
+    if (readOnly) return
     setRenamingId(workflow.id)
     setRenameValue(workflow.name)
   }
@@ -67,58 +64,128 @@ export function WorkflowSidebar({
     setRenameValue('')
   }
 
+  const filteredGroups = useMemo(() => {
+    const keyword = nodeQuery.trim().toLowerCase()
+    if (!keyword) return WORKFLOW_NODE_GROUPS
+    return WORKFLOW_NODE_GROUPS.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => `${item.label} ${item.keywords ?? ''}`.toLowerCase().includes(keyword)),
+    })).filter((group) => group.items.length > 0)
+  }, [nodeQuery])
+
   return (
     <aside className="sg-workflow-sidebar" aria-label="流程和节点">
-      <section className="sg-workflow-sidebar__section">
-        <div className="sg-workflow-sidebar__heading">
-          <h2>我的流程</h2>
-          <button type="button" className="sg-icon-btn" aria-label="新建空白流程" title="新建空白流程" onClick={onCreateWorkflow}><Plus aria-hidden size={16} /></button>
-        </div>
-        <div className="sg-workflow-list">
-          {workflows.map((workflow) => (
-            <div key={workflow.id} className={`sg-workflow-list__item${activeWorkflowId === workflow.id ? ' sg-workflow-list__item--active' : ''}`}>
-              {renamingId === workflow.id ? <input autoFocus className="sg-workflow-list__rename" value={renameValue} aria-label="流程名称" onChange={(event) => setRenameValue(event.target.value)} onBlur={finishRename} onKeyDown={(event) => { if (event.key === 'Enter') finishRename(); if (event.key === 'Escape') { setRenamingId(null); setRenameValue('') } }} /> : <button type="button" className="sg-workflow-list__select" onClick={() => onSelectWorkflow(workflow.id)} aria-current={activeWorkflowId === workflow.id ? 'page' : undefined}>{workflow.name}</button>}
-              {activeWorkflowId === workflow.id ? (
-                <span className="sg-workflow-list__actions">
-                  <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`重命名流程：${workflow.name}`} title="重命名流程" onClick={() => beginRename(workflow)}>Aa</button>
-                  <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`复制流程：${workflow.name}`} title="复制流程" onClick={() => onDuplicateWorkflow(workflow.id)}><Copy aria-hidden size={13} /></button>
-                  <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`删除流程：${workflow.name}`} title="删除流程" onClick={() => onDeleteWorkflow(workflow.id)}><Trash2 aria-hidden size={13} /></button>
-                </span>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      </section>
+      <div className="sg-workflow-rail-tabs" role="tablist" aria-label="侧栏">
+        {(['flows', 'nodes', 'templates'] as const).map((item) => (
+          <button
+            key={item}
+            type="button"
+            role="tab"
+            aria-selected={tab === item}
+            className={`sg-workflow-rail-tabs__item${tab === item ? ' sg-workflow-rail-tabs__item--active' : ''}`}
+            onClick={() => onTabChange(item)}
+          >
+            {item === 'flows' ? `流程 ${workflows.length}` : item === 'nodes' ? '节点' : '模板'}
+          </button>
+        ))}
+      </div>
 
-      <section className="sg-workflow-sidebar__section sg-workflow-sidebar__section--nodes">
-        <div className="sg-workflow-sidebar__heading"><h2>节点</h2><span>拖到画布</span></div>
-        {NODE_GROUPS.map((group) => (
-          <div className="sg-workflow-node-group" key={group.label}>
-            <h3>{group.label}</h3>
-            <div className="sg-workflow-node-palette">
-              {group.items.map((item) => (
-                <button
-                  type="button"
-                  draggable
-                  className="sg-workflow-node-palette__item"
-                  key={`${item.kind}-${item.subtype}`}
-                  onClick={() => onAddNode(item.kind, item.subtype, item.label)}
-                  onDragStart={(event) => event.dataTransfer.setData('application/x-workflow-node', JSON.stringify(item))}
-                >
-                  <span aria-hidden className={`sg-workflow-node-palette__dot sg-workflow-node-palette__dot--${item.kind}`} />
-                  {item.label}
-                </button>
-              ))}
+      {tab === 'flows' ? (
+        <div className="sg-workflow-rail-panel" role="tabpanel" aria-label="流程列表">
+          <div className="sg-workflow-rail-heading">
+            <h2>我的流程</h2>
+            <button type="button" className="sg-icon-btn" aria-label="新建空白流程" title="新建空白流程" disabled={readOnly} onClick={onCreateWorkflow}><Plus aria-hidden size={16} /></button>
+          </div>
+          <div className="sg-workflow-list">
+            {workflows.map((workflow) => (
+              <div key={workflow.id} className={`sg-workflow-list__item${activeWorkflowId === workflow.id ? ' sg-workflow-list__item--active' : ''}`}>
+                {renamingId === workflow.id ? <input autoFocus className="sg-workflow-list__rename" value={renameValue} aria-label="流程名称" onChange={(event) => setRenameValue(event.target.value)} onBlur={finishRename} onKeyDown={(event) => { if (event.key === 'Enter') finishRename(); if (event.key === 'Escape') { setRenamingId(null); setRenameValue('') } }} /> : <button type="button" className="sg-workflow-list__select" onClick={() => onSelectWorkflow(workflow.id)} aria-current={activeWorkflowId === workflow.id ? 'page' : undefined}>{workflow.name}</button>}
+                {activeWorkflowId === workflow.id ? (
+                  <span className="sg-workflow-list__actions">
+                    <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`重命名流程：${workflow.name}`} title="重命名流程" disabled={readOnly} onClick={() => beginRename(workflow)}>Aa</button>
+                    <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`复制流程：${workflow.name}`} title="复制流程" disabled={readOnly} onClick={() => onDuplicateWorkflow(workflow.id)}><Copy aria-hidden size={13} /></button>
+                    <button type="button" className="sg-icon-btn sg-icon-btn--small" aria-label={`删除流程：${workflow.name}`} title="删除流程" disabled={readOnly} onClick={() => onDeleteWorkflow(workflow.id)}><Trash2 aria-hidden size={13} /></button>
+                  </span>
+                ) : null}
+              </div>
+            ))}
+          </div>
+
+          <div className="sg-workflow-rail-section">
+            <h3>导入 / 导出</h3>
+            <div className="sg-workflow-transfer">
+              <button type="button" className="sg-btn sg-btn--ghost" onClick={onExportWorkflow} disabled={!activeWorkflowId}>导出当前流程</button>
+              <button type="button" className="sg-btn sg-btn--ghost" onClick={onExportAllWorkflows} disabled={workflows.length === 0}>导出全部流程</button>
+              <button type="button" className="sg-btn sg-btn--ghost" onClick={() => fileInputRef.current?.click()} disabled={readOnly}>导入流程 JSON</button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="sg-workflow-file-input"
+                aria-label="选择要导入的流程 JSON 文件"
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  if (file) onImportWorkflow(file)
+                  event.target.value = ''
+                }}
+              />
             </div>
           </div>
-        ))}
-      </section>
+        </div>
+      ) : null}
 
-      <section className="sg-workflow-sidebar__section sg-workflow-sidebar__section--quick">
-        <button type="button" className="sg-btn sg-btn--ghost" onClick={onCreateWorkflow}>新建空白流程</button>
-        <button type="button" className="sg-btn sg-btn--ghost" onClick={() => onUnavailable('模板库将在后续阶段开放。')}>从模板开始</button>
-        <button type="button" className="sg-btn sg-btn--ghost" onClick={() => onUnavailable('AI 搭流程将在后续阶段开放。')}>让 AI 生成流程</button>
-      </section>
+      {tab === 'nodes' ? (
+        <div className="sg-workflow-rail-panel" role="tabpanel" aria-label="节点库">
+          <div className="sg-workflow-rail-heading"><h2>节点</h2><span>{readOnly ? '只读模式' : '点击或拖入画布'}</span></div>
+          <button type="button" className="sg-workflow-rail-command" onClick={onOpenPalette}><Search aria-hidden size={14} /><span>搜索节点</span><kbd>⌘K</kbd></button>
+          <label className="sg-workflow-node-search"><span className="sg-sr-only">筛选节点</span><input className="sg-form-input" value={nodeQuery} onChange={(event) => setNodeQuery(event.target.value)} placeholder="筛选节点，例如：AI / 判断" /></label>
+          {filteredGroups.length === 0 ? <p className="sg-workflow-sidebar__note">没有匹配的节点。</p> : null}
+          {filteredGroups.map((group) => (
+            <div className="sg-workflow-node-group" key={group.label}>
+              <h3>{group.label}</h3>
+              <div className="sg-workflow-node-palette">
+                {group.items.map((item) => (
+                  <button
+                    type="button"
+                    draggable={!readOnly && !item.unavailable}
+                    className={`sg-workflow-node-palette__item${item.unavailable ? ' sg-workflow-node-palette__item--unavailable' : ''}`}
+                    key={`${item.kind}-${item.subtype}`}
+                    disabled={readOnly || item.unavailable}
+                    title={item.unavailable ? '外部执行能力尚未接入，暂不可添加' : undefined}
+                    onClick={() => { if (!item.unavailable) onAddNode(item.kind, item.subtype, item.label) }}
+                    onDragStart={(event) => { if (!item.unavailable) event.dataTransfer.setData('application/x-workflow-node', JSON.stringify(item)) }}
+                  >
+                    <span aria-hidden className={`sg-workflow-node-palette__dot sg-workflow-node-palette__dot--${item.kind}`} />
+                    <span>{item.label}</span>
+                    {item.unavailable ? <em>未接入</em> : null}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <p className="sg-workflow-sidebar__note">标「未接入」的节点暂不能执行，后续版本开放。</p>
+        </div>
+      ) : null}
+
+      {tab === 'templates' ? (
+        <div className="sg-workflow-rail-panel" role="tabpanel" aria-label="流程模板">
+          <div className="sg-workflow-rail-heading"><h2>从模板开始</h2><span>{WORKFLOW_TEMPLATES.length} 条</span></div>
+          <div className="sg-workflow-templates__list">
+            <button type="button" className="sg-workflow-template sg-workflow-template--ai" disabled={readOnly} onClick={onOpenGenerate}>
+              <span className="sg-workflow-template__category">AI</span>
+              <strong>用一句话生成流程</strong>
+              <span className="sg-workflow-template__desc">描述你要做什么，AI 会画出完整可执行流程。</span>
+            </button>
+            {WORKFLOW_TEMPLATES.map((template) => (
+              <button type="button" className="sg-workflow-template" key={template.id} disabled={readOnly} onClick={() => onCreateTemplate(template.id)}>
+                <span className="sg-workflow-template__category">{template.category}</span>
+                <strong>{template.name}</strong>
+                <span className="sg-workflow-template__desc">{template.description}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </aside>
   )
 }

@@ -46,6 +46,11 @@ export type WorkflowRunHistoryItem = {
   status: 'completed' | 'waiting' | 'failed'
   output?: WorkflowValueMap
   at: string
+  /** 节点开始执行的时刻；人工节点从进入等待时算起。 */
+  startedAt?: string
+  durationMs?: number
+  error?: string
+  usage?: { inputChars: number; outputChars: number }
 }
 
 export type WorkflowRun = {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addNode } from './graph'
 import { createEmptyWorkflow } from './normalize'
 import type { WorkflowRun, WorkflowRunMetadata } from './types'
-import { getRecoverableRun, normalizeWorkflowRuns, saveWorkflowRuns } from './runs'
+import { getRecoverableRun, normalizeWorkflowRuns, removeWorkflowRun, saveWorkflowRuns } from './runs'
 
 const workflow = addNode(createEmptyWorkflow('运行测试'), {
   kind: 'human',
@@ -59,6 +59,34 @@ describe('workflow run metadata', () => {
     expect(result.runs).toHaveLength(3)
     expect(result.runs[0].status).toBe('waiting')
     expect(result.activeRunId).toBe(waitingRun.id)
+  })
+
+  it('removes a run and clears the active pointer when needed', () => {
+    const metadata: WorkflowRunMetadata = { version: 1, activeRunId: waitingRun.id, runs: [waitingRun] }
+    const result = removeWorkflowRun(metadata, waitingRun.id)
+    expect(result.runs).toEqual([])
+    expect(result.activeRunId).toBeNull()
+  })
+
+  it('keeps step duration, error and usage details', () => {
+    const result = normalizeWorkflowRuns({
+      runs: [{
+        ...waitingRun,
+        status: 'completed',
+        currentNodeId: null,
+        waiting: null,
+        history: [{
+          nodeId,
+          status: 'failed',
+          at: '2026-09-24T00:00:05.000Z',
+          startedAt: '2026-09-24T00:00:02.000Z',
+          durationMs: 3000,
+          error: 'AI 服务不可用',
+          usage: { inputChars: 120, outputChars: 8 },
+        }],
+      }],
+    }, [workflow])
+    expect(result.runs[0].history[0]).toMatchObject({ durationMs: 3000, error: 'AI 服务不可用', usage: { inputChars: 120, outputChars: 8 } })
   })
 
   it('preserves bounded JSON outputs from AI nodes', () => {

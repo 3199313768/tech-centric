@@ -53,10 +53,10 @@ export function ResourceDiscoveryModal({
           }}
         >
           <div>
-            <h2 style={{ fontSize: '1.8rem', color: 'var(--color-cyan)', margin: '0 0 8px' }}>
+            <h2 style={{ fontSize: '1.8rem', color: 'var(--sg-accent-strong)', margin: '0 0 8px' }}>
               ✨ AI 发现灵感
             </h2>
-            <p style={{ color: 'var(--color-text-secondary)', margin: 0 }}>
+            <p style={{ color: 'var(--sg-text-secondary)', margin: 0 }}>
               基于高级前端趋势为您探测到的新物种
             </p>
           </div>
@@ -67,7 +67,7 @@ export function ResourceDiscoveryModal({
             style={{
               background: 'none',
               border: 'none',
-              color: 'var(--color-text-muted)',
+              color: 'var(--sg-text-muted)',
               fontSize: '24px',
               cursor: 'pointer',
             }}
@@ -84,7 +84,7 @@ export function ResourceDiscoveryModal({
               style={{
                 padding: isMobile ? '16px' : '24px',
                 borderRadius: '12px',
-                border: '1px solid var(--color-ai-card-border)',
+                border: '1px solid var(--sg-border-subtle)',
                 background: 'rgba(255,255,255,0.03)',
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -99,9 +99,9 @@ export function ResourceDiscoveryModal({
                       fontSize: '10px',
                       padding: '2px 6px',
                       background: 'rgba(180, 58, 36, 0.1)',
-                      color: 'var(--color-cyan)',
+                      color: 'var(--sg-accent-strong)',
                       borderRadius: '4px',
-                      border: '1px solid var(--color-cyan-30)',
+                      border: '1px solid color-mix(in srgb, var(--sg-accent) 30%, transparent)',
                       fontWeight: 600,
                     }}
                   >
@@ -109,7 +109,7 @@ export function ResourceDiscoveryModal({
                   </span>
                   <h4 style={{ margin: 0, fontSize: '1.1rem' }}>{item.name}</h4>
                 </div>
-                <p style={{ fontSize: '0.9rem', color: 'var(--color-text-muted)', margin: '0 0 12px', lineHeight: 1.5 }}>
+                <p style={{ fontSize: '0.9rem', color: 'var(--sg-text-muted)', margin: '0 0 12px', lineHeight: 1.5 }}>
                   {item.description}
                 </p>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -119,8 +119,8 @@ export function ResourceDiscoveryModal({
                       style={{
                         fontSize: '11px',
                         padding: '2px 6px',
-                        background: 'var(--color-ai-tag-bg)',
-                        border: '1px solid var(--color-ai-tag-border)',
+                        background: 'color-mix(in srgb, var(--sg-accent-soft) 35%, transparent)',
+                        border: '1px solid color-mix(in srgb, var(--sg-accent) 18%, transparent)',
                         borderRadius: '4px',
                       }}
                     >
@@ -140,9 +140,9 @@ export function ResourceDiscoveryModal({
                     padding: isMobile ? '10px 14px' : '8px 16px',
                     minHeight: 'var(--sg-touch-min)',
                     borderRadius: '6px',
-                    background: 'var(--color-cyan-10)',
-                    border: '1px solid var(--color-cyan-50)',
-                    color: 'var(--color-cyan)',
+                    background: 'color-mix(in srgb, var(--sg-accent) 10%, transparent)',
+                    border: '1px solid color-mix(in srgb, var(--sg-accent) 50%, transparent)',
+                    color: 'var(--sg-accent-strong)',
                     fontSize: '13px',
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
@@ -157,9 +157,9 @@ export function ResourceDiscoveryModal({
                     padding: isMobile ? '10px 14px' : '8px 16px',
                     minHeight: 'var(--sg-touch-min)',
                     borderRadius: '6px',
-                    background: 'rgba(239, 68, 68, 0.1)',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    color: 'var(--color-red, #ef4444)',
+                    background: 'color-mix(in srgb, var(--sg-error) 10%, transparent)',
+                    border: '1px solid color-mix(in srgb, var(--sg-error) 30%, transparent)',
+                    color: 'var(--sg-error)',
                     fontSize: '13px',
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
@@ -173,7 +173,7 @@ export function ResourceDiscoveryModal({
         </div>
 
         {discoveredItems.length === 0 ? (
-          <p style={{ textAlign: 'center', color: 'var(--color-text-muted)', padding: '40px' }}>
+          <p style={{ textAlign: 'center', color: 'var(--sg-text-muted)', padding: '40px' }}>
             正在为您连接趋势引擎...
           </p>
         ) : null}

@@ -82,11 +82,22 @@ function normalizeHistory(value: unknown): WorkflowRunHistoryItem[] {
     const nodeId = stringValue(record?.nodeId, '').trim()
     const status = HISTORY_STATUSES.includes(record?.status as WorkflowRunHistoryItem['status']) ? record?.status as WorkflowRunHistoryItem['status'] : null
     if (!nodeId || !status) return null
+    const startedAt = typeof record?.startedAt === 'string' && Number.isFinite(Date.parse(record.startedAt)) ? record.startedAt : undefined
+    const durationMs = typeof record?.durationMs === 'number' && Number.isFinite(record.durationMs) && record.durationMs >= 0 ? record.durationMs : undefined
+    const error = typeof record?.error === 'string' ? record.error.slice(0, 300) : undefined
+    const usageRecord = asRecord(record?.usage)
+    const usage = usageRecord && typeof usageRecord.inputChars === 'number' && Number.isFinite(usageRecord.inputChars) && typeof usageRecord.outputChars === 'number' && Number.isFinite(usageRecord.outputChars)
+      ? { inputChars: usageRecord.inputChars, outputChars: usageRecord.outputChars }
+      : undefined
     return {
       nodeId,
       status,
       ...(record?.output ? { output: normalizeValueMap(record.output) } : {}),
       at: validTimestamp(record?.at, new Date(0).toISOString()),
+      ...(startedAt ? { startedAt } : {}),
+      ...(durationMs !== undefined ? { durationMs } : {}),
+      ...(error ? { error } : {}),
+      ...(usage ? { usage } : {}),
     }
   }).filter((item): item is WorkflowRunHistoryItem => item !== null)
 }
@@ -161,6 +172,15 @@ export function saveWorkflowRuns(metadata: WorkflowRunMetadata, nextRun: Workflo
   const limited = limitRuns([nextRun, ...runs], maxRuns)
   const activeRunId = nextRun.status === 'running' || nextRun.status === 'waiting' ? nextRun.id : metadata.activeRunId === nextRun.id ? null : metadata.activeRunId
   return { version: 1, activeRunId: limited.some((run) => run.id === activeRunId) ? activeRunId : null, runs: limited }
+}
+
+export function removeWorkflowRun(metadata: WorkflowRunMetadata, runId: string): WorkflowRunMetadata {
+  const runs = metadata.runs.filter((run) => run.id !== runId)
+  return {
+    version: 1,
+    activeRunId: metadata.activeRunId === runId ? null : metadata.activeRunId,
+    runs,
+  }
 }
 
 export function getRecoverableRun(metadata: WorkflowRunMetadata, workflowId: string): WorkflowRun | null {

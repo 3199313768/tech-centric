@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { readAllStyles } from '@/lib/styles/readAllStyles'
 
 const shellSource = readFileSync('src/components/auth/AuthGardenShell.tsx', 'utf8')
-const styles = readFileSync('src/app/globals.css', 'utf8')
+const styles = readAllStyles()
 const authPagePaths = [
   'src/app/login/page.tsx',
   'src/app/forgot-password/page.tsx',

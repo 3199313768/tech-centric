@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { readAllStyles } from '@/lib/styles/readAllStyles'
 
 const source = readFileSync('src/components/home/landing/DioramaScene.tsx', 'utf8')
-const styles = readFileSync('src/app/globals.css', 'utf8')
+const styles = readAllStyles()
 
 describe('diorama scene contract', () => {
   it('provides a client-only interactive canvas with a static fallback', () => {

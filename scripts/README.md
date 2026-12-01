@@ -9,6 +9,8 @@
 | [sql/](./sql/) | Supabase 建表、种子数据、RLS 补丁 |
 | [rag/](./rag/) | RAG 环境检查与索引（由 `package.json` 调用） |
 | [codegen/](./codegen/) | 从 `src/data` 生成 SQL 的脚本 |
+| [workflows/](./workflows/) | 给已有账号写入/刷新「内容创作流水线」示例流程 |
+| [check-style-tokens.mjs](./check-style-tokens.mjs) | 样式 token 守门：旧变量 / 未定义 token / 组件 hex |
 
 ## Supabase 执行顺序（站点数据）
 
@@ -29,8 +31,17 @@
 13. [sql/patch-phase-b-vibe-entries.sql](./sql/patch-phase-b-vibe-entries.sql) — Phase B 草本集 kind/slug/body
 14. [sql/seed-phase-b-blog-to-vibe.sql](./sql/seed-phase-b-blog-to-vibe.sql) — Phase B blogPosts 迁移（可选）
 15. [sql/patch-owner-auth-write.sql](./sql/patch-owner-auth-write.sql) — **生产推荐**：仅 authenticated 可写（替换匿名写）
+16. [sql/setup-workflow-user-state.sql](./sql/setup-workflow-user-state.sql) — 流程工作台画布与运行记录
 
 > **RAG 索引策略**：`indexer.ts` 使用 `SUPABASE_SERVICE_ROLE_KEY` 读取公开 `kb_records` / `vibe_coding` / `all_projects`，应用层过滤 `is_public`；访客侧仍依赖 `patch-phase-a-kb-is-public.sql` 的匿名读公开行策略。
+
+## 样式 Token 检查
+
+```bash
+pnpm check:tokens
+```
+
+检查项：`var(--color-*)` 旧变量、未定义的 `var(--sg-*)`、组件内硬编码 hex（3D/SVG 插画白名单）。已接入 CI。
 
 ## RAG
 

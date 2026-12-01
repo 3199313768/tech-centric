@@ -1,4 +1,5 @@
 import { createEmptyWorkflow } from './normalize'
+import { getWorkflowErrors } from './validation'
 import type {
   WorkflowDocument,
   WorkflowEdge,
@@ -24,6 +25,10 @@ function createId(prefix: string): string {
 
 function createPorts(kind: WorkflowNodeKind, subtype: string): { inputs: WorkflowPort[]; outputs: WorkflowPort[] } {
   const inputs = kind === 'control' && subtype === 'start' ? [] : [{ id: 'in', name: '输入', dataType: 'json' as const }]
+  if (kind === 'control' && subtype === 'end') {
+    // 结束节点没有输出端口，运行时到达这里即视为流程完成。
+    return { inputs, outputs: [] }
+  }
   if (kind === 'control' && subtype === 'decision') {
     return {
       inputs,
@@ -92,13 +97,17 @@ export function updateNode(workflow: WorkflowDocument, nodeId: string, patch: Wo
 
 export function removeNodes(workflow: WorkflowDocument, nodeIds: string[]): WorkflowDocument {
   const removed = new Set(nodeIds)
+  const nodes = workflow.nodes.filter((node) => !removed.has(node.id))
+  const entryStillExists = Boolean(workflow.settings.entryNodeId && nodes.some((node) => node.id === workflow.settings.entryNodeId))
+  // 入口节点被删除时自动改选：优先保留一个「开始」节点，否则退到第一个节点。
+  const fallbackEntry = nodes.find((node) => node.kind === 'control' && node.subtype === 'start') ?? nodes[0]
   return {
     ...workflow,
-    nodes: workflow.nodes.filter((node) => !removed.has(node.id)),
+    nodes,
     edges: workflow.edges.filter((edge) => !removed.has(edge.source.nodeId) && !removed.has(edge.target.nodeId)),
     settings: {
       ...workflow.settings,
-      entryNodeId: workflow.settings.entryNodeId && !removed.has(workflow.settings.entryNodeId) ? workflow.settings.entryNodeId : null,
+      entryNodeId: entryStillExists ? workflow.settings.entryNodeId : fallbackEntry?.id ?? null,
     },
     updatedAt: new Date().toISOString(),
   }
@@ -118,6 +127,17 @@ export function addEdge(workflow: WorkflowDocument, source: WorkflowPortRef, tar
 
 export function removeEdge(workflow: WorkflowDocument, edgeId: string): WorkflowDocument {
   return { ...workflow, edges: workflow.edges.filter((edge) => edge.id !== edgeId), updatedAt: new Date().toISOString() }
+}
+
+export function updateEdgeLabel(workflow: WorkflowDocument, edgeId: string, label: string): WorkflowDocument {
+  const trimmed = label.trim()
+  return {
+    ...workflow,
+    edges: workflow.edges.map((edge) => edge.id === edgeId
+      ? { ...edge, condition: trimmed ? { ...edge.condition, label: trimmed } : undefined }
+      : edge),
+    updatedAt: new Date().toISOString(),
+  }
 }
 
 export function duplicateWorkflow(workflow: WorkflowDocument): WorkflowDocument {
@@ -142,6 +162,5 @@ export function duplicateWorkflow(workflow: WorkflowDocument): WorkflowDocument 
 }
 
 export function getRunBlockReason(workflow: WorkflowDocument): string | null {
-  const blocked = workflow.nodes.find((node) => node.execution.mode === 'disabled')
-  return blocked ? `节点「${blocked.title}」尚未配置或已禁用，无法运行。` : null
+  return getWorkflowErrors(workflow)[0]?.message ?? null
 }

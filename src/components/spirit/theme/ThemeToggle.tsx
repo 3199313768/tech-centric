@@ -41,7 +41,7 @@ export function ThemeToggle() {
       <motion.button
       type="button"
       onClick={handleToggle}
-      className="sg-touch-target relative w-[44px] h-[44px] flex items-center justify-center rounded-full bg-[#f9ecde] dark:bg-[#1a2418] shadow-[0_1px_2px_rgba(0,0,0,0.05)] border border-[rgba(238,224,210,0.4)] dark:border-[rgba(161,212,148,0.2)] hover:scale-110 transition-transform duration-200 cursor-pointer"
+      className="sg-theme-toggle"
       whileTap={shouldReduceMotion ? undefined : { scale: 0.92 }}
       aria-label="Toggle theme"
       >
@@ -55,9 +55,9 @@ export function ThemeToggle() {
             transition={{ duration: 0.22, ease: "easeOut" }}
           >
             {activeTheme === "dark" ? (
-              <Moon className="h-[1.1rem] w-[1.1rem] text-[#a1d494]" aria-hidden />
+              <Moon className="sg-theme-toggle__icon" aria-hidden />
             ) : (
-              <Sun className="h-[1.1rem] w-[1.1rem] text-[#154212]" aria-hidden />
+              <Sun className="sg-theme-toggle__icon" aria-hidden />
             )}
           </motion.span>
         </AnimatePresence>

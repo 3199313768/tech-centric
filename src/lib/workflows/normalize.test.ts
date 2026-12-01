@@ -29,6 +29,15 @@ describe('workflow metadata normalization', () => {
     expect(result.workflows[0].nodes).toEqual([])
   })
 
+  it('falls back to a complete starter workflow when no flow is stored', () => {
+    const result = normalizeWorkflowCanvas(null)
+    expect(result.workflows).toHaveLength(1)
+    expect(result.workflows[0].nodes.length).toBeGreaterThan(0)
+    expect(result.workflows[0].edges.length).toBeGreaterThan(0)
+    expect(result.workflows[0].settings.entryNodeId).not.toBeNull()
+    expect(result.workflows[0].id).toBe('starter-flow')
+  })
+
   it('removes edges that reference missing nodes or ports', () => {
     const result = normalizeWorkflowCanvas({
       version: 1,

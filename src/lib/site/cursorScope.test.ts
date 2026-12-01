@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { readAllStyles } from '@/lib/styles/readAllStyles'
 
 function readSource(path: string) {
   return readFileSync(resolve(process.cwd(), path), 'utf8')
@@ -17,7 +18,7 @@ describe('global spirit cursor scope', () => {
   })
 
   it('hides the native pointer across the app while preserving text cursors', () => {
-    const globalStyles = readSource('src/app/globals.css')
+    const globalStyles = readAllStyles()
 
     expect(globalStyles).toContain('html.sg-spirit-cursor-active body *')
     expect(globalStyles).toContain('html.sg-spirit-cursor-active body input')

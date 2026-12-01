@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { readAllStyles } from '@/lib/styles/readAllStyles'
 
 function readSource(path: string) {
   return readFileSync(resolve(process.cwd(), path), 'utf8')
@@ -22,7 +23,7 @@ describe('project detail section-card layout', () => {
   })
 
   it('styles panels as elevated surface cards with weak borders', () => {
-    const css = readSource('src/app/globals.css')
+    const css = readAllStyles()
 
     expect(css).toContain('.sg-project-detail__panel')
     expect(css).toContain('var(--sg-surface-elevated)')

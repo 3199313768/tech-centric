@@ -13,7 +13,7 @@
 | 类别 | 选型 |
 |------|------|
 | 框架 | Next.js 16 App Router、React 19 |
-| 样式 | Tailwind CSS 4 + SpiritGarden（`sg-*` + CSS 变量） |
+| 样式 | Tailwind CSS 4 + SpiritGarden（`sg-*` + 角色 token；样式拆在 `src/app/styles/`） |
 | 主题 | next-themes（class 策略） |
 | 数据 | Supabase（`@supabase/ssr`） |
 | 编译 | React Compiler 已开启 |
@@ -49,7 +49,7 @@ src/utils/                → 纯函数 + hooks
 4. **禁止 alert**：error state + `sg-*-error` 或 fallback
 5. **Supabase 分端**：Server → `@/lib/supabase/server`，Client → `client`
 6. **处理 error**：`{ data, error }` 必须分支处理
-7. **样式 token**：优先 `sg-*`；颜色 `var(--sg-*)`；禁止 hex
+7. **样式 token**：优先 `sg-*`；颜色/边框/圆角/间距用角色 `var(--sg-*)`；禁止 `--color-*` 与组件 hex（3D/SVG 白名单）
 8. **分页列表**：禁止无 UI 的 `.limit(N)`
 9. **a11y**：`aria-label` / `htmlFor` / 可见文本
 10. **安全**：密钥不进客户端；Markdown 用 `react-markdown`
@@ -89,7 +89,7 @@ import { createClient } from '@/lib/supabase/client'   // Client
 ## 本地验证
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm build
+pnpm check:tokens && pnpm lint && pnpm typecheck && pnpm build
 ```
 
 ## 完整规范

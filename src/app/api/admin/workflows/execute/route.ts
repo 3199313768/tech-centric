@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
 import { requireApiSuperAdmin } from '@/lib/auth/apiRequireUser'
+import { createClient } from '@/lib/supabase/server'
 import { mapAiOutput } from '@/lib/workflows/aiResult'
 import { normalizeWorkflowAiConfig, normalizeWorkflowCanvas } from '@/lib/workflows/normalize'
+import { readWorkflowState } from '@/lib/workflows/stateStore'
 import { renderWorkflowTemplate } from '@/lib/workflows/templates'
 import type { WorkflowJsonValue, WorkflowValueMap } from '@/lib/workflows/types'
 import { executeWorkflowAi } from '@/lib/workflows/server/aiExecutor'
@@ -76,8 +78,9 @@ export async function POST(request: Request) {
     return errorResponse('执行请求参数无效。', 400)
   }
 
-  const metadata = auth.user.user_metadata?.workflow_canvas
-  const canvas = normalizeWorkflowCanvas(metadata)
+  const state = await readWorkflowState(await createClient(), auth.user.id)
+  if (state.error) return errorResponse('流程读取失败。', 500)
+  const canvas = normalizeWorkflowCanvas(state.canvas)
   const workflow = canvas.workflows.find((item) => item.id === input.workflowId)
   if (!workflow) return errorResponse('流程不存在。', 404)
   const node = workflow.nodes.find((item) => item.id === input.nodeId)

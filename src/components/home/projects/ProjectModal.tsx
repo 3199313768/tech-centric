@@ -55,7 +55,7 @@ export function ProjectModal({ project, canManage = false, onClose, onDeleteSucc
               style={{ objectFit: 'cover' }}
             />
           ) : (
-            <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-muted)' }}>
+            <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'var(--sg-text-muted)' }}>
               暂无截图
             </div>
           )}
@@ -69,7 +69,7 @@ export function ProjectModal({ project, canManage = false, onClose, onDeleteSucc
               right: '16px',
               background: 'rgba(0,0,0,0.5)',
               border: 'none',
-              color: '#fff',
+              color: 'var(--sg-text-inverse)',
               width: '36px',
               height: '36px',
               borderRadius: '50%',
@@ -89,7 +89,7 @@ export function ProjectModal({ project, canManage = false, onClose, onDeleteSucc
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', flexWrap: 'wrap', marginBottom: '24px' }}>
             <div>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
-                <h2 style={{ fontSize: '1.8rem', fontWeight: 'bold', margin: 0, color: 'var(--color-text-primary)' }}>
+                <h2 style={{ fontSize: '1.8rem', fontWeight: 'bold', margin: 0, color: 'var(--sg-text-primary)' }}>
                   {project.name}
                 </h2>
                 <span
@@ -97,15 +97,21 @@ export function ProjectModal({ project, canManage = false, onClose, onDeleteSucc
                     fontSize: '12px',
                     padding: '2px 8px',
                     borderRadius: '4px',
-                    backgroundColor: project.isPublic ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
-                    color: project.isPublic ? '#22c55e' : '#ef4444',
-                    border: `1px solid ${project.isPublic ? 'rgba(34, 197, 94, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+                    backgroundColor: project.isPublic
+                      ? 'color-mix(in srgb, var(--sg-accent) 10%, transparent)'
+                      : 'color-mix(in srgb, var(--sg-error) 10%, transparent)',
+                    color: project.isPublic ? 'var(--sg-accent-strong)' : 'var(--sg-error)',
+                    border: `1px solid ${
+                      project.isPublic
+                        ? 'color-mix(in srgb, var(--sg-accent) 30%, transparent)'
+                        : 'color-mix(in srgb, var(--sg-error) 30%, transparent)'
+                    }`,
                   }}
                 >
                   {project.isPublic ? '🌐 公网可访问' : '🔒 内网/私有系统'}
                 </span>
               </div>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>分类: {project.category}</span>
+              <span style={{ fontSize: '12px', color: 'var(--sg-text-muted)' }}>分类: {project.category}</span>
             </div>
 
             <div className="sg-modal-detail-actions">
@@ -151,18 +157,18 @@ export function ProjectModal({ project, canManage = false, onClose, onDeleteSucc
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <div>
               <h4 className="sg-modal-section-title">业务痛点 / 核心功能</h4>
-              <p style={{ color: 'var(--color-text-secondary)', lineHeight: '1.7', fontSize: '0.95rem', whiteSpace: 'pre-wrap' }}>
+              <p style={{ color: 'var(--sg-text-secondary)', lineHeight: '1.7', fontSize: '0.95rem', whiteSpace: 'pre-wrap' }}>
                 {project.description}
               </p>
             </div>
             <div>
               <h4 className="sg-modal-section-title">主导工作 / 核心贡献</h4>
-              <p style={{ color: 'var(--color-text-secondary)', lineHeight: '1.7', fontSize: '0.95rem', whiteSpace: 'pre-line' }}>
+              <p style={{ color: 'var(--sg-text-secondary)', lineHeight: '1.7', fontSize: '0.95rem', whiteSpace: 'pre-line' }}>
                 {project.roleAndContribution}
               </p>
             </div>
             <div>
-              <h4 style={{ fontSize: '1rem', color: 'var(--color-text-primary)', marginBottom: '12px' }}>核心技术标签</h4>
+              <h4 style={{ fontSize: '1rem', color: 'var(--sg-text-primary)', marginBottom: '12px' }}>核心技术标签</h4>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 {project.tags.map((tag) => <span key={tag} className="sg-tag">{tag}</span>)}
               </div>

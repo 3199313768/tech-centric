@@ -18,11 +18,11 @@ importers:
         specifier: ^3.2.2
         version: 3.2.2(react@19.2.3)
       '@oxygen-design/patterns':
-        specifier: 0.1.1
-        version: 0.1.1(@oxygen-design/ui@0.1.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        specifier: 0.2.0
+        version: 0.2.0(@oxygen-design/ui@0.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@oxygen-design/ui':
-        specifier: 0.1.1
-        version: 0.1.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+        specifier: 0.2.0
+        version: 0.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@supabase/ssr':
         specifier: ^0.8.0
         version: 0.8.0(@supabase/supabase-js@2.108.0)
@@ -553,15 +553,15 @@ packages:
   '@oxc-project/types@0.139.0':
     resolution: {integrity: sha512-r9gHphtCs+1M7J0pw6Sn/hh/Wpa/iQrOOkrNAlVLF/gHq+/CJmHIWKKUUhdWjcD6CIa8idarspCsASiXCXvFUw==}
 
-  '@oxygen-design/patterns@0.1.1':
-    resolution: {integrity: sha512-uJkiS3jE/H8ET8kNR8m31y5y4EeFpXdm9edVDa7RJYxLtbBit5zHTFZ1PmUnN3H9+HlxGSu993A+T/QUrWfBpw==}
+  '@oxygen-design/patterns@0.2.0':
+    resolution: {integrity: sha512-8Z1537S7BHFFzhx5ZbZluQ7QPn9a1Jkb8INhOSuJ7qoNRjw6t3hP1aRkUdQLn3BiKFGQLv3CfRkC58KiueVxdQ==}
     peerDependencies:
-      '@oxygen-design/ui': '>=0.1.1 <1.0.0'
+      '@oxygen-design/ui': '>=0.2.0 <1.0.0'
       react: '>=18'
       react-dom: '>=18'
 
-  '@oxygen-design/ui@0.1.1':
-    resolution: {integrity: sha512-T3C+Jgj8G3cTbVJVRCgv8YBIotBG1/Qswps0JbZ9aGH47tkP7wErM/9m/nf15GLI21CVgXwhcRNzu7KzCK28zg==}
+  '@oxygen-design/ui@0.2.0':
+    resolution: {integrity: sha512-sZKxYzXhDF9WlgKza+fQskylqCxD+ZlLBQ8Ocn6skZ+3a37nFctCqigfMrGu/cJh6RZZw/cqVIu63Yk6kvEMTg==}
     peerDependencies:
       react: '>=18'
       react-dom: '>=18'
@@ -3916,13 +3916,13 @@ snapshots:
 
   '@oxc-project/types@0.139.0': {}
 
-  '@oxygen-design/patterns@0.1.1(@oxygen-design/ui@0.1.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
+  '@oxygen-design/patterns@0.2.0(@oxygen-design/ui@0.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:
-      '@oxygen-design/ui': 0.1.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@oxygen-design/ui': 0.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
 
-  '@oxygen-design/ui@0.1.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
+  '@oxygen-design/ui@0.2.0(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)':
     dependencies:
       '@radix-ui/react-alert-dialog': 1.2.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       '@radix-ui/react-checkbox': 1.4.1(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)

@@ -1,0 +1,100 @@
+/* ============================================================================
+   SpiritGarden Token 体系
+   ----------------------------------------------------------------------------
+   两层结构，业务样式只使用角色层：
+   1. Primitives 原始值 —— 只允许在角色层引用，不要在组件样式里直接使用
+   2. Roles 语义角色 —— 业务样式唯一入口，名字描述用途而不是颜色
+
+   规范：docs/engineering/前端代码规范.md#c1
+   迁移计划：docs/engineering/样式Token迁移计划.md
+   ========================================================================== */
+
+:root {
+  /* ---------- 1. Primitives：原始色板 ---------- */
+  --sg-green-deep: #154212;
+  --sg-green-mid: #2d5a27;
+  --sg-green-light: #a1d494;
+  --sg-cream: #f5fbf4;
+  --sg-paper: #edf8ec;
+  --sg-parchment: #e4f1e2;
+  --sg-ink: #42493e;
+  --sg-ink-strong: #211b12;
+  --sg-border: rgba(194, 201, 187, 0.3);
+  --sg-scroll-border: #55503c;
+
+  /* Motion tokens */
+  --sg-motion-fast: 150ms ease-out;
+  --sg-motion-base: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  --sg-motion-stagger: 80ms;
+
+  /* ---------- 2. Roles：语义角色（新代码只用这一层） ---------- */
+  /* 表面：页面底 / 次级面（对比色块） / 抬升面（卡片、弹层） */
+  --sg-surface-page: var(--sg-cream);
+  --sg-surface: var(--sg-parchment);
+  --sg-surface-elevated: var(--sg-paper);
+
+  /* 文字 */
+  --sg-text-primary: var(--sg-ink-strong);
+  --sg-text-secondary: var(--sg-ink);
+  --sg-text-muted: rgba(114, 121, 110, 0.72);
+
+  /* 边框：两者当前同值，阶段 3 再拉开强弱 */
+  --sg-border-default: var(--sg-border);
+  --sg-border-subtle: var(--sg-border);
+
+  /* 强调色 */
+  --sg-accent: var(--sg-green-mid);
+  --sg-accent-strong: var(--sg-green-deep);
+  --sg-accent-soft: var(--sg-green-light);
+
+  /* 装饰/分类强调色（资源分类、标本、关键词高亮） */
+  --sg-accent-sky: #81c1fd;
+  --sg-accent-gold: #c7812f;
+  --sg-accent-sage: #5f7f64;
+  --sg-accent-rose: #b65a45;
+
+  /* 状态色 */
+  --sg-error: #ba1a1a;
+  --sg-text-inverse: #ffffff;
+
+  /* 阴影色（供 box-shadow / color-mix 使用） */
+  --sg-shadow-color: rgba(74, 66, 56, 0.15);
+  --sg-shadow-color-strong: rgba(21, 66, 18, 0.18);
+
+  /* 间距尺度（4px 基准） */
+  --sg-space-1: 4px;
+  --sg-space-2: 8px;
+  --sg-space-3: 12px;
+  --sg-space-4: 16px;
+  --sg-space-5: 24px;
+  --sg-space-6: 32px;
+  --sg-space-7: 48px;
+  --sg-space-8: 64px;
+
+  /* 圆角 */
+  --sg-radius-md: 8px;
+  --sg-radius-lg: 12px;
+  --sg-radius-full: 9999px;
+}
+
+.dark {
+  /* ---------- 1. Primitives：夜间色板 ---------- */
+  --sg-green-deep: #a1d494;
+  --sg-green-mid: #5f9a56;
+  --sg-green-light: #c8e8bf;
+  --sg-cream: #101810;
+  --sg-paper: #1a2418;
+  --sg-parchment: #243022;
+  --sg-ink: rgba(232, 245, 228, 0.82);
+  --sg-ink-strong: #e8f5e4;
+  --sg-border: rgba(161, 212, 148, 0.18);
+  --sg-scroll-border: #5f9a56;
+
+  /* ---------- 2. Roles：暗色下需要重新映射的角色 ---------- */
+  --sg-text-muted: rgba(200, 232, 191, 0.56);
+  --sg-error: #ef4444;
+  --sg-accent-gold: #ffd08a;
+  --sg-accent-rose: #ffb1a0;
+  --sg-shadow-color: rgba(0, 0, 0, 0.28);
+  --sg-shadow-color-strong: rgba(161, 212, 148, 0.16);
+}

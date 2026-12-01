@@ -1,3 +1,4 @@
+import { createStarterWorkflow } from './starter'
 import type {
   WorkflowCanvasMetadata,
   WorkflowAiConfig,
@@ -59,6 +60,10 @@ function normalizePort(value: unknown, fallback: WorkflowPort): WorkflowPort {
 
 function defaultPorts(kind: WorkflowNodeKind, subtype: string): { inputs: WorkflowPort[]; outputs: WorkflowPort[] } {
   const inputs = kind === 'control' && subtype === 'start' ? [] : [{ id: 'in', name: '输入', dataType: 'json' as const }]
+  if (kind === 'control' && subtype === 'end') {
+    // 结束节点是流程出口，不再向下游输出，避免出现永远接不上的端口。
+    return { inputs, outputs: [] }
+  }
   if (kind === 'control' && subtype === 'decision') {
     return { inputs, outputs: [
       { id: 'yes', name: '是', dataType: 'boolean' },
@@ -257,7 +262,9 @@ export function normalizeWorkflowCanvas(input: unknown): WorkflowCanvasMetadata 
   const record = asRecord(input)
   const rawWorkflows = Array.isArray(record?.workflows) ? record.workflows : []
   const workflows = rawWorkflows.map(normalizeWorkflow)
-  const normalizedWorkflows = workflows.length > 0 ? workflows : [createEmptyWorkflow()]
+  // 没有任何已保存流程时，给用户一条能直接运行的完整示例，而不是一张空白画布。
+  // 使用固定 ID，确保页面和 AI 执行接口在「尚未保存」时引用同一条流程。
+  const normalizedWorkflows = workflows.length > 0 ? workflows : [createStarterWorkflow({ id: 'starter-flow' })]
   const requestedActiveId = stringValue(record?.activeWorkflowId, '').trim()
   const activeWorkflowId = normalizedWorkflows.some((workflow) => workflow.id === requestedActiveId) ? requestedActiveId : normalizedWorkflows[0].id
   return { version: 1, activeWorkflowId, workflows: normalizedWorkflows }

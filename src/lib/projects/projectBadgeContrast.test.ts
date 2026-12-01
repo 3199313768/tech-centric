@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { readAllStyles } from '@/lib/styles/readAllStyles'
 
 function readStyles() {
-  return readFileSync(resolve(process.cwd(), 'src/app/globals.css'), 'utf8')
+  return readAllStyles()
 }
 
 describe('project visibility badge contrast', () => {

@@ -25,7 +25,7 @@ export function SpiritGardenHome({
           />
         </div>
 
-        <div className="sg-hero-inner-wrap sg-hero-inner-wrap--garden sg-hero-enter">
+        <div className="sg-hero-inner-wrap sg-hero-inner-wrap--garden">
           <section id="hero" className="sg-hero-intro">
             <div className="sg-hero-profile-row sg-enter sg-enter--1">
               <div className="sg-hero-avatar-sm">

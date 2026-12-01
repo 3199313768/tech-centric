@@ -57,7 +57,7 @@ function ProjectMedia({
 }) {
   if (project.screenshots.length === 0) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--color-text-muted)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--sg-text-muted)' }}>
         暂无截图
       </div>
     )
@@ -101,7 +101,7 @@ function ProjectMedia({
                 width: idx === currentImageIndex ? '16px' : '6px',
                 height: '4px',
                 borderRadius: '2px',
-                backgroundColor: idx === currentImageIndex ? 'var(--color-cyan)' : 'rgba(255,255,255,0.6)',
+                backgroundColor: idx === currentImageIndex ? 'var(--sg-accent-strong)' : 'rgba(255,255,255,0.6)',
                 transition: 'all 0.3s ease',
               }}
             />
@@ -235,7 +235,7 @@ const ProjectCard = ({
             </span>
           ))}
           {project.tags.length > 3 && (
-            <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center' }}>
+            <span style={{ fontSize: '11px', color: 'var(--sg-text-muted)', display: 'flex', alignItems: 'center' }}>
               +{project.tags.length - 3}
             </span>
           )}

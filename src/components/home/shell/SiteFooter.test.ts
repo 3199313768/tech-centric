@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { readAllStyles } from '@/lib/styles/readAllStyles'
 
 const source = readFileSync('src/components/home/shell/SiteFooter.tsx', 'utf8')
 const shellSource = readFileSync('src/components/spirit/shell/SpiritAtmosphereShell.tsx', 'utf8')
-const styles = readFileSync('src/app/globals.css', 'utf8')
+const styles = readAllStyles()
 
 describe('site footer contact links', () => {
   it('does not render the email contact entry', () => {
