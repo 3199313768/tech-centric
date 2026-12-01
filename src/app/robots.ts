@@ -1,11 +1,8 @@
 import type { MetadataRoute } from 'next'
-
-function getBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
-}
+import { getSiteUrl } from '@/shared/utils/siteUrl'
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = getBaseUrl()
+  const baseUrl = getSiteUrl()
 
   return {
     rules: {

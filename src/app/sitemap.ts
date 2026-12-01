@@ -1,13 +1,10 @@
 import type { MetadataRoute } from 'next'
 import { createClient } from '@/shared/supabase/server'
 import { SITE_ROUTES, projectRoute, vibeRoute } from '@/features/portfolio/site/routes'
-
-function getBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
-}
+import { getSiteUrl } from '@/shared/utils/siteUrl'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = getBaseUrl()
+  const baseUrl = getSiteUrl()
   const now = new Date()
 
   const staticRoutes: MetadataRoute.Sitemap = [
